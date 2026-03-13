@@ -366,7 +366,13 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"api_diff_report_%s.json\"", reportID))
+
+	// Generate filename with timestamp
+	filenameTime := time.Now().Format("20060102150405")
+	if t, err := time.Parse("2006-01-02 15:04:05", result.Timestamp); err == nil {
+		filenameTime = t.Format("20060102150405")
+	}
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"api_diff_report_%s.json\"", filenameTime))
 
 	if err := json.NewEncoder(w).Encode(result); err != nil {
 		// Log error if needed, but response likely partially sent
