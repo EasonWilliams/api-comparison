@@ -1,6 +1,7 @@
 package client
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,6 +11,11 @@ import (
 	"time"
 
 	"api-comparison/internal/model"
+)
+
+const (
+	defaultUserAgent = "API-Comparison-Tool/1.0"
+	defaultTimeout   = 30 * time.Second
 )
 
 type Response struct {
@@ -29,10 +35,10 @@ type Fetcher struct {
 func NewFetcher() *Fetcher {
 	return &Fetcher{
 		client: &http.Client{
-			Timeout: 10 * time.Minute,
+			Timeout: defaultTimeout,
 			Transport: &http.Transport{
 				MaxIdleConns:        100,
-				MaxIdleConnsPerHost: 100,
+				MaxIdleConnsPerHost: 20,
 				IdleConnTimeout:     90 * time.Second,
 			},
 		},
@@ -40,73 +46,30 @@ func NewFetcher() *Fetcher {
 }
 
 // FetchAll sends concurrent GET requests to all services with the given parameters.
-func (f *Fetcher) FetchAll(services []string, route string, paramValues map[string]string, paramDefs []model.Param) map[string]Response {
-	var wg sync.WaitGroup
-	results := make(map[string]Response)
+func (f *Fetcher) FetchAll(ctx context.Context, services []string, route string, paramValues map[string]string, paramDefs []model.Param) map[string]Response {
+	results := make(map[string]Response, len(services))
 	var mu sync.Mutex
+	var wg sync.WaitGroup
 
 	for _, serviceBase := range services {
 		wg.Add(1)
 		go func(base string) {
 			defer wg.Done()
 
-			// Build URL
-			fullURL, err := buildURL(base, route, paramValues, paramDefs)
-			if err != nil {
+			// Check context before starting
+			if ctx.Err() != nil {
 				mu.Lock()
-				results[base] = Response{URL: base, Error: err}
+				results[base] = Response{URL: base, Error: ctx.Err()}
 				mu.Unlock()
 				return
 			}
 
 			start := time.Now()
-			req, err := http.NewRequest("GET", fullURL, nil)
-			if err != nil {
-				mu.Lock()
-				results[base] = Response{URL: fullURL, Error: err}
-				mu.Unlock()
-				return
-			}
-
-			// Add headers to mimic a browser
-			req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36")
-			req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9")
-			req.Header.Set("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6")
-			req.Header.Set("Cache-Control", "no-cache")
-			req.Header.Set("Connection", "keep-alive")
-			req.Header.Set("Upgrade-Insecure-Requests", "1")
-
-			resp, err := f.client.Do(req)
-			duration := time.Since(start)
-
-			if err != nil {
-				mu.Lock()
-				results[base] = Response{URL: fullURL, Error: err, Duration: duration}
-				mu.Unlock()
-				return
-			}
-			defer resp.Body.Close()
-
-			body, err := io.ReadAll(resp.Body)
-			if err != nil {
-				mu.Lock()
-				results[base] = Response{
-					URL:      fullURL,
-					Error:    fmt.Errorf("failed to read body: %w", err),
-					Duration: duration,
-				}
-				mu.Unlock()
-				return
-			}
+			resp := f.fetchOne(ctx, base, route, paramValues, paramDefs)
+			resp.Duration = time.Since(start)
 
 			mu.Lock()
-			results[base] = Response{
-				URL:        fullURL,
-				StatusCode: resp.StatusCode,
-				Body:       body,
-				Error:      err, // Read error if any
-				Duration:   duration,
-			}
+			results[base] = resp
 			mu.Unlock()
 		}(serviceBase)
 	}
@@ -115,45 +78,77 @@ func (f *Fetcher) FetchAll(services []string, route string, paramValues map[stri
 	return results
 }
 
-func buildURL(base, route string, values map[string]string, defs []model.Param) (string, error) {
-	// Handle Path Parameters
-	// Assuming route has placeholders like /users/:id or {id}
-	// The requirement says "Route and request parameters". Usually path params are part of the route string.
-	// But if the user defines "id" as a path param, we need to substitute it.
-	// Common Go patterns: :id or {id}. Let's support {name} style for replacement as it's safer.
+func (f *Fetcher) fetchOne(ctx context.Context, base, route string, values map[string]string, defs []model.Param) Response {
+	fullURL, err := buildURL(base, route, values, defs)
+	if err != nil {
+		return Response{URL: base, Error: err}
+	}
 
-	finalRoute := route
+	req, err := http.NewRequestWithContext(ctx, "GET", fullURL, nil)
+	if err != nil {
+		return Response{URL: fullURL, Error: err}
+	}
+
+	// Standard headers
+	req.Header.Set("User-Agent", defaultUserAgent)
+	req.Header.Set("Accept", "application/json, text/plain, */*")
+	req.Header.Set("Connection", "keep-alive")
+
+	resp, err := f.client.Do(req)
+	if err != nil {
+		return Response{URL: fullURL, Error: err}
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return Response{URL: fullURL, Error: fmt.Errorf("read body failed: %w", err)}
+	}
+
+	return Response{
+		URL:        fullURL,
+		StatusCode: resp.StatusCode,
+		Body:       body,
+		Error:      nil,
+	}
+}
+
+func buildURL(base, route string, values map[string]string, defs []model.Param) (string, error) {
+	// Parse base URL to ensure validity
+	u, err := url.Parse(base)
+	if err != nil {
+		return "", fmt.Errorf("invalid base URL: %w", err)
+	}
+
+	finalPath := route
 	queryParams := url.Values{}
 
+	// Iterate definitions to ensure correct parameter handling
 	for _, p := range defs {
 		val, ok := values[p.Name]
 		if !ok {
-			continue // Should not happen if permutations are correct
+			continue
 		}
 
 		if p.Type == "path" {
-			// Replace {name} or :name in route
-			// Use PathEscape for safety
-			safeVal := url.PathEscape(val)
-			finalRoute = strings.ReplaceAll(finalRoute, "{"+p.Name+"}", safeVal)
-			finalRoute = strings.ReplaceAll(finalRoute, ":"+p.Name, safeVal)
+			// Safe replacement for path parameters
+			// Support {name} and :name styles
+			encodedVal := url.PathEscape(val)
+			finalPath = strings.ReplaceAll(finalPath, "{"+p.Name+"}", encodedVal)
+			finalPath = strings.ReplaceAll(finalPath, ":"+p.Name, encodedVal)
 		} else {
-			// Query param
 			queryParams.Add(p.Name, val)
 		}
 	}
 
-	// Clean up base URL
-	base = strings.TrimRight(base, "/")
-	if !strings.HasPrefix(finalRoute, "/") {
-		finalRoute = "/" + finalRoute
+	// Join base path with route path
+	// Use JoinPath if available (Go 1.19+), but manual join is safe if careful
+	basePath := strings.TrimRight(u.Path, "/")
+	if !strings.HasPrefix(finalPath, "/") {
+		finalPath = "/" + finalPath
 	}
-
-	u, err := url.Parse(base + finalRoute)
-	if err != nil {
-		return "", err
-	}
-
+	u.Path = basePath + finalPath
 	u.RawQuery = queryParams.Encode()
+
 	return u.String(), nil
 }

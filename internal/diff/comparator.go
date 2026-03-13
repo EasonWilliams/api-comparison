@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"math"
 	"reflect"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -13,8 +12,13 @@ import (
 	"api-comparison/internal/model"
 )
 
-// CompareJSON compares two JSON byte slices based on rules.
-func CompareJSON(json1, json2 []byte, rules model.ComparisonRules) ([]model.DiffItem, error) {
+// Comparator holds the rules for comparison.
+type Comparator struct {
+	Rules model.ComparisonRules
+}
+
+// NewComparator creates a new comparator with the given rules.
+func NewComparator(rules model.ComparisonRules) *Comparator {
 	// Normalize rules: support "." as alias for root path ""
 	if val, ok := rules.ArrayKeys["."]; ok {
 		if rules.ArrayKeys == nil {
@@ -22,6 +26,12 @@ func CompareJSON(json1, json2 []byte, rules model.ComparisonRules) ([]model.Diff
 		}
 		rules.ArrayKeys[""] = val
 	}
+	return &Comparator{Rules: rules}
+}
+
+// CompareJSON compares two JSON byte slices based on rules.
+func CompareJSON(json1, json2 []byte, rules model.ComparisonRules) ([]model.DiffItem, error) {
+	c := NewComparator(rules)
 
 	var v1, v2 any
 	if len(json1) == 0 {
@@ -38,22 +48,17 @@ func CompareJSON(json1, json2 []byte, rules model.ComparisonRules) ([]model.Diff
 		return nil, fmt.Errorf("failed to parse JSON 2: %w (body: %s)", err, truncate(string(json2), 50))
 	}
 
-	return compareRecursive(v1, v2, "", rules), nil
+	return c.compareRecursive(v1, v2, ""), nil
 }
 
 func truncate(s string, max int) string {
-	// Clean up string: remove newlines/tabs for display
-	clean := strings.ReplaceAll(s, "\n", " ")
-	clean = strings.ReplaceAll(clean, "\r", "")
-	clean = strings.ReplaceAll(clean, "\t", " ")
-
-	if len(clean) > max {
-		return clean[:max] + "..."
+	if len(s) <= max {
+		return s
 	}
-	return clean
+	return s[:max] + "..."
 }
 
-func compareRecursive(v1, v2 any, path string, rules model.ComparisonRules) []model.DiffItem {
+func (c *Comparator) compareRecursive(v1, v2 any, path string) []model.DiffItem {
 	var diffs []model.DiffItem
 
 	// Handle nil
@@ -65,7 +70,7 @@ func compareRecursive(v1, v2 any, path string, rules model.ComparisonRules) []mo
 	}
 
 	// Check for Ignore
-	if isIgnored(path, rules.IgnorePaths) {
+	if c.isIgnored(path) {
 		return nil
 	}
 
@@ -82,146 +87,166 @@ func compareRecursive(v1, v2 any, path string, rules model.ComparisonRules) []mo
 		if !ok {
 			return []model.DiffItem{{Path: path, Value1: v1, Value2: v2, Message: fmt.Sprintf("Type mismatch (map expected, got %T)", v2)}}
 		}
-		// Check keys in val1
-		for k, child1 := range val1 {
-			childPath := appendPath(path, k)
-			if child2, ok := val2[k]; ok {
-				diffs = append(diffs, compareRecursive(child1, child2, childPath, rules)...)
-			} else {
-				// Only report missing if not ignored
-				if !isIgnored(childPath, rules.IgnorePaths) {
-					diffs = append(diffs, model.DiffItem{Path: childPath, Value1: child1, Value2: nil, Message: "Missing key in Response 2"})
-				}
-			}
-		}
-		// Check keys in val2 that are missing in val1
-		for k, child2 := range val2 {
-			if _, ok := val1[k]; !ok {
-				childPath := appendPath(path, k)
-				if !isIgnored(childPath, rules.IgnorePaths) {
-					diffs = append(diffs, model.DiffItem{Path: childPath, Value1: nil, Value2: child2, Message: "Missing key in Response 1"})
-				}
-			}
-		}
+		diffs = append(diffs, c.compareMap(val1, val2, path)...)
 
 	case []any:
 		val2, ok := v2.([]any)
 		if !ok {
 			return []model.DiffItem{{Path: path, Value1: v1, Value2: v2, Message: fmt.Sprintf("Type mismatch (array expected, got %T)", v2)}}
 		}
-		// Array handling with index field
-		// Check for wildcard rule first, then exact path
-		indexField := getRuleForPath(rules.ArrayKeys, path)
-
-		if indexField == "" {
-			// Fallback: Compare by index
-			maxLen := len(val1)
-			if len(val2) > maxLen {
-				maxLen = len(val2)
-			}
-			for i := 0; i < maxLen; i++ {
-				childPath := fmt.Sprintf("%s[%d]", path, i)
-				if i < len(val1) && i < len(val2) {
-					diffs = append(diffs, compareRecursive(val1[i], val2[i], childPath, rules)...)
-				} else if i < len(val1) {
-					if !isIgnored(childPath, rules.IgnorePaths) {
-						diffs = append(diffs, model.DiffItem{Path: childPath, Value1: val1[i], Value2: nil, Message: "Array element missing in Response 2"})
-					}
-				} else {
-					if !isIgnored(childPath, rules.IgnorePaths) {
-						diffs = append(diffs, model.DiffItem{Path: childPath, Value1: nil, Value2: val2[i], Message: "Array element missing in Response 1"})
-					}
-				}
-			}
-		} else {
-			// Align by Index Field
-			// Check if indexField is a numeric string (e.g. "0", "1")
-			isNumericIndex := false
-			if _, err := strconv.Atoi(indexField); err == nil {
-				isNumericIndex = true
-			}
-
-			map1, err1 := mapArrayByIndex(val1, indexField, isNumericIndex)
-			map2, err2 := mapArrayByIndex(val2, indexField, isNumericIndex)
-
-			if err1 != nil || err2 != nil {
-				// Failed to index, fallback or error
-				diffs = append(diffs, model.DiffItem{Path: path, Message: fmt.Sprintf("Failed to index array by '%s': %v, %v", indexField, err1, err2)})
-				return diffs
-			}
-
-			// Compare common keys
-			allKeys := make(map[string]bool)
-			for k := range map1 {
-				allKeys[k] = true
-			}
-			for k := range map2 {
-				allKeys[k] = true
-			}
-
-			// Sort keys for deterministic output
-			var sortedKeys []string
-			for k := range allKeys {
-				sortedKeys = append(sortedKeys, k)
-			}
-			sort.Strings(sortedKeys)
-
-			for _, k := range sortedKeys {
-				item1, ok1 := map1[k]
-				item2, ok2 := map2[k]
-				// Construct path using the ID value, e.g., data.items[id=123]
-				childPath := fmt.Sprintf("%s[%s=%s]", path, indexField, k)
-
-				if ok1 && ok2 {
-					diffs = append(diffs, compareRecursive(item1, item2, childPath, rules)...)
-				} else if ok1 {
-					if !isIgnored(childPath, rules.IgnorePaths) {
-						diffs = append(diffs, model.DiffItem{Path: childPath, Value1: item1, Value2: nil, Message: "Item missing in Response 2"})
-					}
-				} else {
-					if !isIgnored(childPath, rules.IgnorePaths) {
-						diffs = append(diffs, model.DiffItem{Path: childPath, Value1: nil, Value2: item2, Message: "Item missing in Response 1"})
-					}
-				}
-			}
-		}
+		diffs = append(diffs, c.compareArray(val1, val2, path)...)
 
 	default:
 		// Scalar comparison
-		// Check numeric threshold
-		if isNumber(val1) && isNumber(v2) {
-			n1 := toFloat(val1)
-			n2 := toFloat(v2)
-
-			// Check threshold using helper
-			// threshold := getThresholdForPath(rules.Thresholds, path) // Removed unused call
-			diff := math.Abs(n1 - n2)
-
-			tVal, hasThreshold := getThresholdRule(rules.Thresholds, path)
-
-			if hasThreshold {
-				if diff > tVal {
-					diffs = append(diffs, model.DiffItem{
-						Path: path, Value1: val1, Value2: v2,
-						Message:   fmt.Sprintf("Diff %f > Threshold %f", diff, tVal),
-						Threshold: fmt.Sprintf("%f", tVal),
-					})
-				}
-			} else {
-				if n1 != n2 { // Exact match if no threshold
-					diffs = append(diffs, model.DiffItem{Path: path, Value1: val1, Value2: v2, Message: "Numeric mismatch (exact)"})
-				}
-			}
-		} else {
-			// String/Bool/Other
-			if val1 != v2 {
-				diffs = append(diffs, model.DiffItem{Path: path, Value1: val1, Value2: v2, Message: "Value mismatch"})
-			}
-		}
+		diffs = append(diffs, c.compareScalar(val1, v2, path)...)
 	}
 
 	return diffs
 }
+
+func (c *Comparator) compareMap(val1, val2 map[string]any, path string) []model.DiffItem {
+	var diffs []model.DiffItem
+
+	// Check keys in val1
+	for k, child1 := range val1 {
+		childPath := appendPath(path, k)
+		if child2, ok := val2[k]; ok {
+			diffs = append(diffs, c.compareRecursive(child1, child2, childPath)...)
+		} else {
+			if !c.isIgnored(childPath) {
+				diffs = append(diffs, model.DiffItem{Path: childPath, Value1: child1, Value2: nil, Message: "Missing key in Response 2"})
+			}
+		}
+	}
+	// Check keys in val2 that are missing in val1
+	for k, child2 := range val2 {
+		if _, ok := val1[k]; !ok {
+			childPath := appendPath(path, k)
+			if !c.isIgnored(childPath) {
+				diffs = append(diffs, model.DiffItem{Path: childPath, Value1: nil, Value2: child2, Message: "Missing key in Response 1"})
+			}
+		}
+	}
+	return diffs
+}
+
+func (c *Comparator) compareArray(val1, val2 []any, path string) []model.DiffItem {
+	var diffs []model.DiffItem
+
+	// Check for alignment rule
+	indexField := c.getRuleForPath(path)
+
+	if indexField == "" {
+		// Default: Compare by index
+		maxLen := len(val1)
+		if len(val2) > maxLen {
+			maxLen = len(val2)
+		}
+		for i := 0; i < maxLen; i++ {
+			childPath := fmt.Sprintf("%s[%d]", path, i)
+			if i < len(val1) && i < len(val2) {
+				diffs = append(diffs, c.compareRecursive(val1[i], val2[i], childPath)...)
+			} else if i < len(val1) {
+				if !c.isIgnored(childPath) {
+					diffs = append(diffs, model.DiffItem{Path: childPath, Value1: val1[i], Value2: nil, Message: "Array element missing in Response 2"})
+				}
+			} else {
+				if !c.isIgnored(childPath) {
+					diffs = append(diffs, model.DiffItem{Path: childPath, Value1: nil, Value2: val2[i], Message: "Array element missing in Response 1"})
+				}
+			}
+		}
+	} else {
+		// Align by Index Field
+		diffs = append(diffs, c.compareArrayKeyed(val1, val2, path, indexField)...)
+	}
+	return diffs
+}
+
+func (c *Comparator) compareArrayKeyed(val1, val2 []any, path, indexField string) []model.DiffItem {
+	var diffs []model.DiffItem
+
+	isNumericIndex := false
+	if _, err := strconv.Atoi(indexField); err == nil {
+		isNumericIndex = true
+	}
+
+	map1, err1 := mapArrayByIndex(val1, indexField, isNumericIndex)
+	map2, err2 := mapArrayByIndex(val2, indexField, isNumericIndex)
+
+	if err1 != nil || err2 != nil {
+		diffs = append(diffs, model.DiffItem{Path: path, Message: fmt.Sprintf("Failed to index array by '%s': %v, %v", indexField, err1, err2)})
+		return diffs
+	}
+
+	// Collect all keys
+	allKeys := make(map[string]struct{})
+	for k := range map1 {
+		allKeys[k] = struct{}{}
+	}
+	for k := range map2 {
+		allKeys[k] = struct{}{}
+	}
+
+	// Sort keys for deterministic output
+	var sortedKeys []string
+	for k := range allKeys {
+		sortedKeys = append(sortedKeys, k)
+	}
+	sort.Strings(sortedKeys)
+
+	for _, k := range sortedKeys {
+		item1, ok1 := map1[k]
+		item2, ok2 := map2[k]
+		childPath := fmt.Sprintf("%s[%s=%s]", path, indexField, k)
+
+		if ok1 && ok2 {
+			diffs = append(diffs, c.compareRecursive(item1, item2, childPath)...)
+		} else if ok1 {
+			if !c.isIgnored(childPath) {
+				diffs = append(diffs, model.DiffItem{Path: childPath, Value1: item1, Value2: nil, Message: "Item missing in Response 2"})
+			}
+		} else {
+			if !c.isIgnored(childPath) {
+				diffs = append(diffs, model.DiffItem{Path: childPath, Value1: nil, Value2: item2, Message: "Item missing in Response 1"})
+			}
+		}
+	}
+	return diffs
+}
+
+func (c *Comparator) compareScalar(val1, val2 any, path string) []model.DiffItem {
+	var diffs []model.DiffItem
+
+	if isNumber(val1) && isNumber(val2) {
+		n1 := toFloat(val1)
+		n2 := toFloat(val2)
+
+		tVal, hasThreshold := c.getThresholdRule(path)
+		diff := math.Abs(n1 - n2)
+
+		if hasThreshold {
+			if diff > tVal {
+				diffs = append(diffs, model.DiffItem{
+					Path: path, Value1: val1, Value2: val2,
+					Message:   fmt.Sprintf("Diff %f > Threshold %f", diff, tVal),
+					Threshold: fmt.Sprintf("%f", tVal),
+				})
+			}
+		} else {
+			if n1 != n2 {
+				diffs = append(diffs, model.DiffItem{Path: path, Value1: val1, Value2: val2, Message: "Numeric mismatch (exact)"})
+			}
+		}
+	} else {
+		if val1 != val2 {
+			diffs = append(diffs, model.DiffItem{Path: path, Value1: val1, Value2: val2, Message: "Value mismatch"})
+		}
+	}
+	return diffs
+}
+
+// Helpers
 
 func appendPath(base, current string) string {
 	if base == "" {
@@ -230,195 +255,126 @@ func appendPath(base, current string) string {
 	return base + "." + current
 }
 
-// Helper to find rule matching path, supporting wildcards
-// Rule: exact match > wildcard match (longest prefix match)
-func getRuleForPath(rules map[string]string, path string) string {
-	if val, ok := rules[path]; ok {
+func (c *Comparator) getRuleForPath(path string) string {
+	if val, ok := c.Rules.ArrayKeys[path]; ok {
 		return val
 	}
-
-	// Try regex matching for wildcards
-	// To optimize, maybe we should iterate rules and match against path
-	// Convert glob-like rules to regex?
-	// Simple wildcard: "items.*.price" matches "items[0].price"
-	// Current path format for array: items[0], items[1]
-	// Users configure: "items.*" or "items"
-
-	// Let's implement a simple wildcard matcher where '*' matches any array index segment `[\d+]` or `[id=val]`
-	// Example path: "items[0].sub[1].val"
-	// User rule: "items.*.sub.*.val"
-
-	// Strategy: Convert real path to a generic path where all `[...]` are replaced by `.*` or `*`
-	// Actually, Fyne/users might prefer simpler notation.
-	// Let's support standard map lookup first.
-	// Then iterate keys with '*'
-
-	for pattern, val := range rules {
-		if strings.Contains(pattern, "*") {
-			if matchWildcard(pattern, path) {
-				return val
-			}
+	// Wildcard check
+	for pattern, val := range c.Rules.ArrayKeys {
+		if strings.Contains(pattern, "*") && matchWildcard(pattern, path) {
+			return val
 		}
 	}
 	return ""
 }
 
-func getThresholdRule(rules map[string]float64, path string) (float64, bool) {
-	if val, ok := rules[path]; ok {
+func (c *Comparator) getThresholdRule(path string) (float64, bool) {
+	if val, ok := c.Rules.Thresholds[path]; ok {
 		return val, true
 	}
-	for pattern, val := range rules {
-		if strings.Contains(pattern, "*") {
-			if matchWildcard(pattern, path) {
-				return val, true
-			}
+	for pattern, val := range c.Rules.Thresholds {
+		if strings.Contains(pattern, "*") && matchWildcard(pattern, path) {
+			return val, true
 		}
 	}
 	return 0, false
 }
 
-// matchWildcard checks if path matches pattern.
-// Pattern: "items.*.price"
-// Path: "items[0].price" or "items[id=1].price"
-// Logic: Replace `\[[^\]]+\]` in path with `.*` or `*` then match?
-// Or better: Replace `*` in pattern with regex `(?:\[[^\]]+\]|\.[^.]+)` ?
-// Let's simplify: `*` in pattern matches any single path segment or array index.
-//
-// Implementation:
-// 1. Split pattern and path by '.'
-// 2. But array indices are part of the string in our recursive path building: "items[0]" is one segment? No, "items" then child...
-// Wait, appendPath adds "."
-// "items" -> "items[0]" -> "items[0].price"
-// So path is "items[0].price"
-// Pattern "items.*.price" should match.
-//
-// Regex approach:
-// Escape pattern special chars except '*'
-// Replace '*' with `(?:\[[^\]]+\]|\.[^.]+)` ???
-//
-// Let's try a robust regex conversion for the pattern.
-// `.` in pattern should match `.` literal.
-// `*` should match `(\[[^\]]+\]|\.[^.]+)` ?
-// Actually, usually `*` means "any array index" in this context.
-// Let's assume user writes "items.*.price" to match "items[0].price".
-// The `.` in pattern matches the dot in path?
-// Path: "items[0].price"
-// Pattern: "items.*.price" -> Regex: `^items\[[^\]]+\].price$` ?
-// Pattern: "items.*" -> `^items\[[^\]]+\]$`
-//
-// Improved logic:
-// Convert pattern to regex:
-// 1. Escape `.` -> `\.`
-// 2. Replace `*` -> `(\[[^\]]+\])`  (Matches [0], [id=1], etc.)
-//
-// Example: "items.*.price" -> `^items(\[[^\]]+\])\.price$`
-// Matches "items[0].price" -> Yes.
+func (c *Comparator) isIgnored(path string) bool {
+	if len(c.Rules.IgnorePaths) == 0 {
+		return false
+	}
+	for _, pattern := range c.Rules.IgnorePaths {
+		if pattern == path {
+			return true
+		}
+		if strings.Contains(pattern, "*") && matchWildcard(pattern, path) {
+			return true
+		}
+	}
+	return false
+}
+
+// matchWildcard supports simple '*' matching any single path segment.
+// It handles array indices like [0] or [id=1] as segments.
 func matchWildcard(pattern, path string) bool {
-	// Escape meta characters
-	regexStr := regexp.QuoteMeta(pattern)
-	// Unescape * (it was escaped to \* by QuoteMeta)
-	regexStr = strings.ReplaceAll(regexStr, "\\*", `(\[[^\]]+\])`)
-	regexStr = "^" + regexStr + "$"
+	// Split by '.' but handle brackets correctly
+	// Instead of complex regex, let's normalize path first.
+	// "items[0].price" -> "items.0.price"
+	// "items[id=1].price" -> "items.1.price" (roughly)
 
-	// Fix for array indices in path: "items[0]" vs pattern "items.*"
-	// The path construction uses [index]. The regex above expects [index].
-	// This should work for "items[0]".
+	// Normalize path segments
+	normPath := normalizePath(path)
 
-	// BUT, what about scalar array access?
-	// Path for array of array: "items[0][1]" (index 0 of outer, index 1 of inner)
-	// Pattern "items.*.1"
-	// Regex: "^items(\[[^\]]+\])\.1$"
-	// Path "items[0][1]" does NOT match because of the dot in regex vs no dot in path?
-	// Wait, recursive call:
-	// items -> items[0] -> items[0][1] ??
-	// No, look at recursive call:
-	// childPath := fmt.Sprintf("%s[%d]", path, i)
-	// OR childPath := fmt.Sprintf("%s[%s=%s]", path, indexField, k)
+	// Split both by dot
+	pParts := strings.Split(pattern, ".")
+	pathParts := strings.Split(normPath, ".")
 
-	// So path is constructed with brackets directly attached.
-	// appendPath adds a dot for map keys: base + "." + current
+	if len(pParts) != len(pathParts) {
+		return false
+	}
 
-	// Let's trace "items.*.1" matching "items[0][1]"
-	// Path construction:
-	// Root -> "items" (map key) -> "items[0]" (array idx) -> "items[0][1]" (inner array idx)
-
-	// Pattern "items.*.1"
-	// User intends: items -> wildcard -> index 1
-	// The pattern implies dot separators.
-	// But the path has brackets.
-
-	// We need to flexible match dot-or-bracket transitions?
-	// Or user should write "items[*][1]"? No, that's complex.
-	// Let's make ".*." match "[\d+]" or "[id=val]"
-
-	// Let's normalize the path for matching?
-	// Replace all `[...]` with `.*` ? No.
-
-	// Adjust regex generation:
-	// We want `.` in pattern to match `.` OR `[` (start of index)?
-	// Pattern: "items.*.1"
-	// Path: "items[0][1]"
-	// "items" matches "items"
-	// "." matches "" (implied before [) ??
-	// "*" matches "[0]"
-	// "." matches "" (implied before [) ??
-	// "1" matches "[1]" ?? No, "1" is the index?
-
-	// Wait, the inner array index IS generated as [1].
-	// So path is "items[0][1]".
-
-	// If user writes "items.*.1", they mean key "1" or index "1".
-	// But for array, index is wrapped in [].
-	// So "items[0][1]" ends with "[1]".
-
-	// Issue: User writes "1" (field name style) but path has "[1]" (array index style).
-	// We should support "items.*.1" matching "items[0][1]".
-
-	// Strategy:
-	// 1. Normalize Path for matching: convert `[x]` to `.x`?
-	//    "items[0][1]" -> "items.0.1"
-	//    "items[id=val][1]" -> "items.val.1" (if we ignore key name)
-	//    This makes matching against "items.*.1" easy.
-
-	pathNormalized := normalizePath(path)
-
-	// Now standard wildcard match
-	regexStr = regexp.QuoteMeta(pattern)
-	regexStr = strings.ReplaceAll(regexStr, "\\*", `[^.]+`) // * matches any segment
-	regexStr = "^" + regexStr + "$"
-
-	matched, _ := regexp.MatchString(regexStr, pathNormalized)
-	return matched
+	for i, part := range pParts {
+		if part == "*" {
+			continue
+		}
+		if part != pathParts[i] {
+			return false
+		}
+	}
+	return true
 }
 
 func normalizePath(path string) string {
-	// Convert "items[0]" -> "items.0"
-	// Convert "items[id=123]" -> "items.123"
-	// Convert "items[0][1]" -> "items.0.1"
+	// Convert [xxx] to .xxx to simplify matching
+	// e.g. "items[0].val" -> "items.0.val"
+	// "items[id=1].val" -> "items.1.val"
+	// "items[key=foo].val" -> "items.foo.val"
 
-	// Regex to find `\[(.*?)\]`
-	re := regexp.MustCompile(`\[(.*?)\]`)
+	var sb strings.Builder
+	inBracket := false
 
-	res := re.ReplaceAllStringFunc(path, func(match string) string {
-		// match is like "[0]" or "[id=123]"
-		content := match[1 : len(match)-1]
-		if strings.Contains(content, "=") {
-			parts := strings.Split(content, "=")
-			if len(parts) == 2 {
-				return "." + parts[1]
-			}
+	for i := 0; i < len(path); i++ {
+		char := path[i]
+		if char == '[' {
+			inBracket = true
+			sb.WriteByte('.')
+			continue
 		}
-		return "." + content
-	})
+		if char == ']' {
+			inBracket = false
+			continue
+		}
 
-	// Remove leading dot if path started with [
-	// e.g. path="[0]" -> ".0"
-	// But our path usually starts with root key.
-	// If root array: path="[0]" -> ".0"
-	// pattern=".*.val" -> ".0.val" ?
-	// pattern for root array usually ".*" or just "*"
+		if inBracket {
+			// If inside bracket, we might have "id=1"
+			// We want to extract just the value "1"
+			// But wait, the value might be complex.
+			// For simpler matching, let's just keep the whole content inside bracket
+			// or strip "key=" prefix if present.
+			// Actually, simplest is to just copy chars.
+			// But we need to handle the "key=" part if we want robust matching?
+			// The previous regex implementation extracted the value after '='.
+			// Let's replicate that simply.
 
-	return res
+			// We need to read until ']'
+			start := i
+			for i < len(path) && path[i] != ']' {
+				i++
+			}
+			content := path[start:i]
+			// content is "0" or "id=1"
+			if idx := strings.IndexByte(content, '='); idx != -1 {
+				sb.WriteString(content[idx+1:])
+			} else {
+				sb.WriteString(content)
+			}
+			i-- // Backtrack because loop increments
+		} else {
+			sb.WriteByte(char)
+		}
+	}
+	return sb.String()
 }
 
 func mapArrayByIndex(arr []any, indexField string, isNumeric bool) (map[string]any, error) {
@@ -427,33 +383,26 @@ func mapArrayByIndex(arr []any, indexField string, isNumeric bool) (map[string]a
 		var idVal any
 
 		if isNumeric {
-			// Array-based item (e.g. ["2023-01-01", 100])
-			// indexField should be "0", "1", etc.
 			list, ok := item.([]any)
 			if !ok {
-				// Handle case where item might not be []any but we expected array
-				// Actually, json unmarshal into any might produce []any for arrays.
-				return nil, fmt.Errorf("array element is not an array (got %T), cannot use numeric index '%s'", item, indexField)
+				return nil, fmt.Errorf("element not array")
 			}
 			idx, _ := strconv.Atoi(indexField)
 			if idx < 0 || idx >= len(list) {
-				return nil, fmt.Errorf("index %d out of bounds (len %d)", idx, len(list))
+				return nil, fmt.Errorf("index out of bounds")
 			}
 			idVal = list[idx]
 		} else {
-			// Object-based item
 			obj, ok := item.(map[string]any)
 			if !ok {
-				return nil, fmt.Errorf("array element is not an object (got %T), cannot use field '%s'", item, indexField)
+				return nil, fmt.Errorf("element not object")
 			}
 			var found bool
 			idVal, found = obj[indexField]
 			if !found {
-				return nil, fmt.Errorf("index field '%s' not found in element", indexField)
+				return nil, fmt.Errorf("field not found")
 			}
 		}
-
-		// Convert idVal to string for map key
 		key := fmt.Sprintf("%v", idVal)
 		result[key] = item
 	}
@@ -482,25 +431,4 @@ func toFloat(v any) float64 {
 		return float64(n)
 	}
 	return 0
-}
-
-func isIgnored(path string, ignorePaths []string) bool {
-	if len(ignorePaths) == 0 {
-		return false
-	}
-
-	normalized := normalizePath(path)
-
-	for _, pattern := range ignorePaths {
-		if strings.Contains(pattern, "*") {
-			if matchWildcard(pattern, path) {
-				return true
-			}
-		} else {
-			if path == pattern || normalized == pattern {
-				return true
-			}
-		}
-	}
-	return false
 }

@@ -1,5 +1,10 @@
 package model
 
+import (
+	"errors"
+	"net/url"
+)
+
 // Config holds the entire configuration for a comparison task.
 type Config struct {
 	Services   []string        `json:"services"`   // Base URLs, e.g., ["http://localhost:8080", "http://prod.api.com"]
@@ -7,6 +12,22 @@ type Config struct {
 	Params     []Param         `json:"params"`     // List of parameters
 	Rules      ComparisonRules `json:"rules"`      // Comparison rules
 	Concurrent bool            `json:"concurrent"` // Whether to run different parameter combinations concurrently
+}
+
+// Validate checks if the configuration is valid.
+func (c *Config) Validate() error {
+	if len(c.Services) < 2 {
+		return errors.New("at least two services are required for comparison")
+	}
+	for _, s := range c.Services {
+		if _, err := url.ParseRequestURI(s); err != nil {
+			return errors.New("invalid service URL: " + s)
+		}
+	}
+	if c.Route == "" {
+		return errors.New("route is required")
+	}
+	return nil
 }
 
 // Param defines a single request parameter.

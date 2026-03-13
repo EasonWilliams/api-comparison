@@ -1,41 +1,102 @@
 # API Comparison Tool
 
-## 简介
-这是一个用于自动化比对两个 API 接口返回结果（JSON 格式）的 Windows 应用程序。它能够通过遍历参数组合、并发请求以及智能 JSON 差异分析，快速发现不同环境或版本间的 API 响应差异。
+![Go Version](https://img.shields.io/badge/Go-1.24.7-00ADD8?logo=go)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-## 核心功能
-- **多服务比对**：支持配置两个待比对 API 服务的基地址。
-- **参数自动化**：
-    - 支持 Path 参数和 Query 参数。
-    - **枚举值遍历**：支持手动输入枚举值，程序自动生成全排列组合进行比对。
-    - **远端枚举获取**：支持从码表接口（`http://192.168.4.57:5001/base/nametable`）动态获取 `securityId` 列表作为参数。
-- **执行控制**：
-    - **高并发比对**：同一组参数的请求必须并发发送，保证时间基准一致。
-    - **可选执行模式**：用户可选择“并发执行不同参数组合”或“顺序执行（间隔 1s）”。
-- **智能 JSON 比对**：
-    - **数组索引对齐**：支持通过指定“索引字段”（如 `id` 或数组下标 `0`）来对齐乱序数组。
-    - **数值误差容忍**：支持为特定路径设置数值误差阈值（Thresholds），支持 `*` 通配符。
-    - **字段忽略**：支持配置忽略路径（Ignore Paths），跳过不必要的字段比对。
-- **结果报告**：
-    - 实时进度条与详细执行日志。
-    - 接口请求失败自动记录。
-    - 一键下载详细的 JSON 比对报告（包含请求时间、完整 URL、差异详情等）。
+**API Comparison Tool** 是一款企业级的高性能 API 一致性校验工具。它专为微服务架构设计，能够自动化地对两个不同环境（如灰度 vs 生产）或不同版本的 API 服务进行全量回归测试。通过智能的参数组合生成引擎和高并发执行框架，它可以快速发现微小的数据差异。
 
-## 使用方法
-1.  双击运行 `api-comparison.exe`。
-2.  浏览器会自动打开操作界面 `http://localhost:8080`。
-3.  **配置服务**：在 Configuration 标签页输入服务地址、路由及并发选项。
-4.  **配置参数**：在 Parameters 标签页定义参数名、类型及枚举来源（Manual 或 Remote）。
-5.  **配置规则**：在 Rules 标签页通过可视化表单添加对齐规则、误差阈值或忽略路径。
-6.  点击 **Run Comparison** 启动任务。
-7.  若有差异，点击 **Download Report** 下载报告。
+---
 
-## 规则配置示例
+## ✨ 核心特性
 
-### 1. 数组对齐与忽略字段
-- **Array Index Keys**: Path=`data.items`, Key=`id`
-- **Ignore Paths**: `data.timestamp`, `items.*.created_at`
+### 🚀 高性能执行引擎
+*   **智能 Worker Pool**: 内置自适应 Worker Pool（最大 20 并发），根据 CPU 核心数自动调整负载，支持每秒数百次的并发比对。
+*   **流式处理架构**: 采用 Golang Channel 实现参数组合的**流式生成与消费**，彻底解决了大规模参数组合（百万级）带来的内存溢出问题。
+*   **SSE 实时反馈**: 通过 Server-Sent Events (SSE) 技术，在 Web 界面实时展示测试进度、日志和错误信息，告别传统轮询。
 
-### 2. 二维数组（无 Key 数组）对齐
-- **Array Index Keys**: Path=`items`, Key=`0` (表示用子数组的第 0 个元素对齐)
-- **Thresholds**: Path=`items.*.1`, Tolerance=`0.0001` (表示子数组第 1 个元素允许 0.0001 误差)
+### 🧩 灵活的参数策略
+*   **全排列组合**: 支持定义多个 Query/Path 参数及其枚举值，工具自动生成笛卡尔积组合，确保测试覆盖率 100%。
+*   **动态数据源**: 支持从远程服务（Remote Name Table）动态拉取测试数据（如 Security ID 列表），适应动态变化的业务数据。
+
+### 🔍 智能 JSON Diff 算法
+*   **数组乱序对齐**: 针对 JSON 数组顺序不一致的场景，支持指定 `Key`（如 `id`）进行自动对齐后再比对。
+*   **数值误差容忍**: 支持为浮点数设置精度阈值（Threshold），避免因精度丢失导致的误报。
+*   **路径通配符**: 支持 `data.items.*.created_at` 等通配符规则，批量忽略字段或应用阈值。
+
+### 🛡️ 健壮性设计
+*   **优雅停机**: 支持 SIGTERM/SIGINT 信号监听，确保在服务重启或关闭时完成当前正在进行的测试任务。
+*   **内存自动管理**: 内置 ReportStore 实现了基于 LRU 和 TTL 的自动清理策略，防止长时间运行导致内存泄漏。
+*   **全链路 Context**: 支持请求取消和超时控制，客户端断开连接时自动终止后台计算任务。
+
+---
+
+## 🛠️ 技术架构
+
+项目采用前后端分离架构，但在部署时打包为单体应用（Single Binary）。
+
+*   **Frontend**: 单页应用 (SPA)，原生 HTML5/CSS3/ES6，无构建工具依赖。采用现代化的 Slate/Blue 设计语言。
+*   **Backend**: Go (Golang) 1.24.7。
+    *   `internal/server`: HTTP 服务与 SSE 推送。
+    *   `internal/engine`: 排列组合生成器。
+    *   `internal/diff`: JSON 深度比对核心算法。
+    *   `internal/client`: 高性能 HTTP Client 连接池。
+
+---
+
+## 🚀 快速开始
+
+### 1. 运行
+直接运行编译好的二进制文件，或通过 Go 命令启动：
+
+```bash
+go run cmd/api-comp/main.go
+```
+
+启动后，浏览器会自动打开 `http://localhost:8080`。
+
+### 2. 使用指南
+
+#### Step 1: 基础配置 (Configuration)
+*   **Service 1 & 2**: 输入两个待比对服务的基地址（例如：`http://prod-api` 和 `http://test-api`）。
+*   **Route**: 输入接口路径，支持 `{id}` 形式的路径参数占位符。
+
+#### Step 2: 定义参数 (Parameters)
+*   添加接口所需的 Query 或 Path 参数。
+*   **Manual**: 手动输入逗号分隔的测试值（如 `1,2,3`）。
+*   **Remote**: 输入 `marketId`，工具会自动从配置的码表服务拉取对应的证券代码列表。
+
+#### Step 3: 配置规则 (Rules)
+*   **Array Index Keys**: 如果数组返回顺序不固定，请指定用于对齐的唯一键（如 `id`）。
+*   **Thresholds**: 允许特定数值字段存在微小差异（如 `0.0001`）。
+*   **Ignore Paths**: 忽略不需要比对的动态字段（如 `timestamp`, `traceId`）。
+
+#### Step 4: 执行与报告
+*   点击 **Run Comparison**。
+*   观察实时日志和进度条。
+*   测试完成后，若发现不一致，点击 **Download JSON** 获取详细的差异报告。
+
+---
+
+## 📝 开发指南
+
+### 目录结构
+```
+api-comparison/
+├── cmd/api-comp/       # 入口文件
+├── internal/
+│   ├── client/         # HTTP Client & Fetcher
+│   ├── diff/           # JSON Diff 算法
+│   ├── engine/         # 排列组合引擎
+│   ├── model/          # 数据模型定义
+│   └── server/         # HTTP Handler & SSE
+│       └── static/     # 前端资源 (嵌入式)
+└── go.mod
+```
+
+### 编译构建
+Windows 环境下双击 `build.bat` 即可生成可执行文件。
+
+---
+
+## 📄 License
+MIT

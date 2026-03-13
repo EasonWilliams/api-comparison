@@ -4,358 +4,927 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>API Comparison Tool</title>
+    <title>API Comparison Dashboard</title>
     <style>
+        :root {
+            /* Color System - Slate & Blue */
+            --primary-50: #eff6ff;
+            --primary-100: #dbeafe;
+            --primary-500: #3b82f6;
+            --primary-600: #2563eb;
+            --primary-700: #1d4ed8;
+
+            --slate-50: #f8fafc;
+            --slate-100: #f1f5f9;
+            --slate-200: #e2e8f000;
+            --slate-300: #cbd5e1;
+            --slate-400: #94a3b8;
+            --slate-500: #64748b;
+            --slate-600: #475569;
+            --slate-700: #334155;
+            --slate-800: #1e293b;
+            --slate-900: #0f172a;
+
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+
+            /* Semantic Colors */
+            --bg-body: var(--slate-100);
+            --bg-card: #ffffff;
+            --text-primary: var(--slate-800);
+            --text-secondary: var(--slate-500);
+            --border-color: var(--slate-200);
+            --input-bg: #ffffff;
+            --focus-ring: rgba(59, 130, 246, 0.4);
+
+            /* Spacing & Layout */
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 16px;
+            --spacing-lg: 24px;
+
+            /* Shadows */
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+
+            /* Typography */
+            --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            outline: none;
+        }
+
         body {
-            font-family: sans-serif;
-            padding: 20px;
-            max-width: 900px;
+            font-family: var(--font-sans);
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            font-size: 14px;
+        }
+
+        /* --- Layout Structures --- */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding: var(--spacing-md);
+            gap: var(--spacing-md);
+            max-width: 1920px;
             margin: 0 auto;
+            width: 100%;
+        }
+
+        .grid-main {
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            gap: var(--spacing-md);
+            flex: 1;
+            min-height: 0;
+            /* Critical for scrolling */
+        }
+
+        /* --- Components: Cards --- */
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: box-shadow 0.2s;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-header {
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 50px;
+            flex-shrink: 0;
+        }
+
+        .card-title {
+            font-weight: 600;
+            color: var(--slate-700);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+
+        .card-title::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: var(--primary-500);
+            border-radius: 2px;
+            display: block;
+        }
+
+        .card-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--spacing-md);
+            position: relative;
+        }
+
+        /* --- Components: Forms --- */
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--spacing-md);
         }
 
         .form-group {
-            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
         }
 
         label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--slate-500);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
         input[type="text"],
-        textarea,
-        input[type="number"] {
+        input[type="number"],
+        select {
+            height: 36px;
+            padding: 0 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            background: var(--input-bg);
+            transition: all 0.2s ease;
             width: 100%;
-            padding: 8px;
-            box-sizing: border-box;
         }
 
-        button {
-            padding: 10px 20px;
+        input:focus,
+        select:focus {
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px var(--focus-ring);
+        }
+
+        input::placeholder {
+            color: var(--slate-300);
+        }
+
+        /* --- Components: Buttons --- */
+        .btn {
+            height: 32px;
+            padding: 0 16px;
+            border-radius: var(--radius-sm);
+            font-weight: 500;
+            font-size: 0.85rem;
             cursor: pointer;
-            background-color: #007bff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-sm {
+            height: 28px;
+            padding: 0 10px;
+            font-size: 0.8rem;
+        }
+
+        .btn-icon {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            color: var(--slate-400);
+            background: transparent;
+        }
+
+        .btn-icon:hover {
+            color: var(--danger);
+            background: var(--slate-50);
+        }
+
+        .btn-primary {
+            background: var(--primary-600);
             color: white;
-            border: none;
-            border-radius: 4px;
+            box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
         }
 
-        button:disabled {
-            background-color: #ccc;
+        .btn-primary:hover {
+            background: var(--primary-700);
         }
 
-        .param-row {
+        .btn-primary:disabled {
+            background: var(--slate-400);
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: white;
+            border-color: var(--border-color);
+            color: var(--slate-600);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary-500);
+            color: var(--primary-600);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--slate-500);
+        }
+
+        .btn-ghost:hover {
+            background: var(--slate-100);
+            color: var(--slate-700);
+        }
+
+        /* --- Specific Sections --- */
+
+        /* Help Button Position */
+        .help-trigger {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 50;
+        }
+
+        /* Lists (Params & Rules) */
+        .list-item {
             display: flex;
-            gap: 10px;
-            margin-bottom: 5px;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 10px;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            background: #fff;
+            border-radius: var(--radius-md);
+            margin-bottom: 8px;
+            transition: border-color 0.2s;
         }
 
-        .param-row input,
-        .param-row select {
-            flex: 1;
+        .list-item:hover {
+            border-color: var(--primary-200);
         }
 
+        .list-item input,
+        .list-item select {
+            height: 30px;
+            font-size: 0.85rem;
+            border-color: transparent;
+            background: var(--slate-50);
+        }
+
+        .list-item input:focus,
+        .list-item select:focus {
+            background: #fff;
+            border-color: var(--primary-500);
+        }
+
+        /* Rules Sub-sections */
         .rule-group {
-            border: 1px solid #ddd;
-            padding: 10px;
-            margin-bottom: 10px;
-            border-radius: 4px;
-            background: #fafafa;
+            background: var(--slate-50);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            margin-bottom: 12px;
         }
 
         .rule-header {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 5px;
-            font-weight: bold;
+            align-items: center;
+            margin-bottom: 10px;
         }
 
-        .rule-row {
+        .rule-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--slate-600);
+        }
+
+        /* Execution Section */
+        .execution-container {
+            height: 260px;
+            flex-shrink: 0;
             display: flex;
-            gap: 10px;
-            margin-bottom: 5px;
+            flex-direction: column;
         }
 
-        .rule-row input {
+        .terminal {
+            background: var(--slate-900);
+            color: #e2e8f0;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            padding: 16px;
             flex: 1;
-        }
-
-        .log-area {
-            background: #f4f4f4;
-            padding: 10px;
-            height: 300px;
             overflow-y: auto;
-            border: 1px solid #ddd;
-            font-family: monospace;
+            line-height: 1.6;
             white-space: pre-wrap;
+            border-bottom-left-radius: var(--radius-lg);
+            border-bottom-right-radius: var(--radius-lg);
         }
 
-        #progress-container {
-            margin: 20px 0;
-            background: #eee;
-            height: 20px;
-            border-radius: 10px;
-            overflow: hidden;
+        .progress-line {
+            height: 2px;
+            background: var(--slate-800);
+            width: 100%;
         }
 
-        #progress-bar {
+        .progress-fill {
             height: 100%;
-            background: #28a745;
+            background: var(--success);
             width: 0%;
-            transition: width 0.3s;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
         }
 
-        .tabs {
+        /* Toggle Switch */
+        .toggle {
             display: flex;
-            border-bottom: 1px solid #ccc;
-            margin-bottom: 20px;
-        }
-
-        .tab {
-            padding: 10px 20px;
+            align-items: center;
+            gap: 8px;
             cursor: pointer;
-            border: 1px solid transparent;
-            border-bottom: none;
+            font-size: 0.85rem;
+            color: var(--slate-600);
+            user-select: none;
         }
 
-        .tab.active {
-            border-color: #ccc;
-            border-bottom-color: white;
-            font-weight: bold;
-        }
-
-        .tab-content {
+        .toggle input {
             display: none;
         }
 
-        .tab-content.active {
-            display: block;
+        .toggle-track {
+            width: 36px;
+            height: 20px;
+            background: var(--slate-300);
+            border-radius: 20px;
+            position: relative;
+            transition: background 0.3s;
         }
 
-        #download-btn {
-            display: none;
-            background-color: #28a745;
-            margin-left: 10px;
+        .toggle-thumb {
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
         }
 
-        .hidden {
+        .toggle input:checked+.toggle-track {
+            background: var(--primary-500);
+        }
+
+        .toggle input:checked+.toggle-track .toggle-thumb {
+            transform: translateX(16px);
+        }
+
+        /* Empty States */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+            color: var(--slate-400);
+            text-align: center;
+            border: 2px dashed var(--border-color);
+            border-radius: var(--radius-md);
+            background: var(--slate-50);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 100;
             display: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-box {
+            background: white;
+            width: 90%;
+            max-width: 800px;
+            max-height: 85vh;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            transform: translateY(20px);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.active .modal-box {
+            transform: translateY(0);
+        }
+
+        .modal-content {
+            padding: 32px;
+            overflow-y: auto;
+            line-height: 1.7;
+            color: var(--slate-700);
+        }
+
+        .modal-content h3 {
+            color: var(--slate-900);
+            margin-top: 24px;
+            font-size: 1.1rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .modal-content code {
+            background: var(--slate-100);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--primary-600);
+            font-family: var(--font-mono);
+            font-size: 0.9em;
+        }
+
+        .modal-content ul {
+            padding-left: 20px;
+            color: var(--slate-600);
+        }
+
+        .modal-content li {
+            margin-bottom: 8px;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 200;
+        }
+
+        .toast {
+            background: white;
+            border-left: 4px solid var(--primary-500);
+            padding: 12px 16px;
+            border-radius: 4px;
+            box-shadow: var(--shadow-lg);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease-out;
+            min-width: 300px;
+        }
+
+        .toast.success {
+            border-color: var(--success);
+        }
+
+        .toast.error {
+            border-color: var(--danger);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--slate-300);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--slate-400);
         }
     </style>
 </head>
 
 <body>
 
-    <h1>API Comparison Tool</h1>
-
-    <div class="tabs">
-        <div class="tab active" onclick="switchTab('config')">Configuration</div>
-        <div class="tab" onclick="switchTab('params')">Parameters</div>
-        <div class="tab" onclick="switchTab('rules')">Rules</div>
+    <div class="help-trigger">
+        <button class="btn btn-secondary" onclick="openHelp()">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            Documentation
+        </button>
     </div>
 
-    <div id="config" class="tab-content active">
-        <div class="form-group">
-            <label>Service 1 URL</label>
-            <input type="text" id="service1" placeholder="http://localhost:8080">
-        </div>
-        <div class="form-group">
-            <label>Service 2 URL</label>
-            <input type="text" id="service2" placeholder="http://prod.api.com">
-        </div>
-        <div class="form-group">
-            <label>Route</label>
-            <input type="text" id="route" placeholder="/api/v1/resource">
-        </div>
-    </div>
+    <div class="app-container">
 
-    <div id="params" class="tab-content">
-        <div id="params-list">
-            <!-- Param rows here -->
-        </div>
-        <button onclick="addParam()" style="margin-top: 10px;">+ Add Parameter</button>
-    </div>
-
-    <div id="rules" class="tab-content">
-        <div class="rule-group">
-            <div class="rule-header">
-                <span>Array Index Keys (对齐规则)</span>
-                <button onclick="addArrayKey()" style="padding: 2px 10px; font-size: 12px;">+ Add</button>
+        <!-- Top: Config -->
+        <div class="card" style="flex-shrink: 0;">
+            <div class="card-header">
+                <div class="card-title">Configuration (基础配置)</div>
             </div>
-            <div id="array-keys-list"></div>
-            <small style="color: #666; display: block; margin-top: 5px;">
-                Example: Path="data.items", Key="id" (or "0" for array index)
-            </small>
-        </div>
-
-        <div class="rule-group">
-            <div class="rule-header">
-                <span>Thresholds (误差阈值)</span>
-                <button onclick="addThreshold()" style="padding: 2px 10px; font-size: 12px;">+ Add</button>
+            <div class="card-body" style="overflow: visible;"> <!-- visible for focus rings -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Service 1 URL</label>
+                        <input type="text" id="service1" placeholder="e.g. http://localhost:8080">
+                    </div>
+                    <div class="form-group">
+                        <label>Service 2 URL</label>
+                        <input type="text" id="service2" placeholder="e.g. http://prod.api.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Route Path</label>
+                        <input type="text" id="route" placeholder="e.g. /api/v1/resource/{id}">
+                    </div>
+                </div>
             </div>
-            <div id="thresholds-list"></div>
-            <small style="color: #666; display: block; margin-top: 5px;">
-                Example: Path="data.price", Tolerance="0.01" (Supports *)
-            </small>
         </div>
 
-        <div class="rule-group">
-            <div class="rule-header">
-                <span>Ignore Paths (忽略字段)</span>
-                <button onclick="addIgnorePath()" style="padding: 2px 10px; font-size: 12px;">+ Add</button>
+        <!-- Middle: Params & Rules -->
+        <div class="grid-main">
+
+            <!-- Parameters -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Parameters (参数设置)</div>
+                    <button class="btn btn-sm btn-secondary" onclick="addParam()">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Add Param
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="params-list"></div>
+                    <div id="params-empty" class="empty-state" style="display:none;">
+                        <svg width="48" height="48" stroke="var(--slate-300)" fill="none" viewBox="0 0 24 24"
+                            stroke-width="1.5" style="margin-bottom:12px;">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="12" y1="18" x2="12" y2="12"></line>
+                            <line x1="9" y1="15" x2="15" y2="15"></line>
+                        </svg>
+                        <p>No parameters defined yet.<br>Click "Add Param" to define test inputs.</p>
+                    </div>
+                </div>
             </div>
-            <div id="ignore-paths-list"></div>
-            <small style="color: #666; display: block; margin-top: 5px;">
-                Example: "data.timestamp" or "items.*.created_at"
-            </small>
+
+            <!-- Rules -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Comparison Rules (比对规则)</div>
+                </div>
+                <div class="card-body">
+
+                    <!-- Array Keys -->
+                    <div class="rule-group">
+                        <div class="rule-header">
+                            <span class="rule-label">Array Index Keys (数组对齐)</span>
+                            <button class="btn btn-sm btn-ghost" onclick="addArrayKey()">+ Add</button>
+                        </div>
+                        <div id="array-keys-list"></div>
+                        <div id="array-keys-empty"
+                            style="text-align:center; color:var(--slate-400); font-size:0.8rem; padding:8px;">No
+                            alignment rules</div>
+                    </div>
+
+                    <!-- Thresholds -->
+                    <div class="rule-group">
+                        <div class="rule-header">
+                            <span class="rule-label">Numeric Thresholds (误差阈值)</span>
+                            <button class="btn btn-sm btn-ghost" onclick="addThreshold()">+ Add</button>
+                        </div>
+                        <div id="thresholds-list"></div>
+                        <div id="thresholds-empty"
+                            style="text-align:center; color:var(--slate-400); font-size:0.8rem; padding:8px;">No numeric
+                            thresholds</div>
+                    </div>
+
+                    <!-- Ignore Paths -->
+                    <div class="rule-group">
+                        <div class="rule-header">
+                            <span class="rule-label">Ignore Paths (忽略字段)</span>
+                            <button class="btn btn-sm btn-ghost" onclick="addIgnorePath()">+ Add</button>
+                        </div>
+                        <div id="ignore-paths-list"></div>
+                        <div id="ignore-paths-empty"
+                            style="text-align:center; color:var(--slate-400); font-size:0.8rem; padding:8px;">No ignored
+                            fields</div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom: Execution -->
+        <div class="card execution-container">
+            <div class="card-header">
+                <div class="card-title">Execution & Report (执行与报告)</div>
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <label class="toggle" title="Run requests in parallel">
+                        <input type="checkbox" id="concurrent" checked>
+                        <div class="toggle-track">
+                            <div class="toggle-thumb"></div>
+                        </div>
+                        Concurrent
+                    </label>
+                    <button id="run-btn" class="btn btn-primary" onclick="runComparison()">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                        Run Comparison
+                    </button>
+                    <button id="download-btn" class="btn btn-success" onclick="downloadReport()"
+                        style="display: none; background: var(--success); color: white; border:none;">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        Download JSON
+                    </button>
+                </div>
+            </div>
+            <div class="progress-line">
+                <div id="progress-bar" class="progress-fill"></div>
+            </div>
+            <div id="log" class="terminal">Ready to start comparison...</div>
         </div>
     </div>
 
-    <div style="margin-top: 20px;">
-        <div class="form-group" style="margin-bottom: 10px;">
-            <label style="display: flex; align-items: center; cursor: pointer;">
-                <input type="checkbox" id="concurrent" checked style="width: auto; margin-right: 10px;">
-                Concurrent Requests (并发请求)
-            </label>
-            <small style="color: #666;">If unchecked, requests will be sent sequentially.</small>
+    <!-- Help Modal -->
+    <div id="helpModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="card-header">
+                <div class="card-title" style="font-size: 1.1rem;">API Comparison Tool Documentation</div>
+                <button class="btn-icon" onclick="closeHelp()">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-content">
+                <h3 style="margin-top:0">1. Introduction</h3>
+                <p>This tool automates the comparison of API responses between two services (e.g., Staging vs
+                    Production). It supports combinatorial testing of parameters, intelligent JSON diffing, and
+                    concurrent execution.</p>
+
+                <h3>2. Quick Start</h3>
+                <ol>
+                    <li><strong>Configure Services</strong>: Enter the base URLs for Service 1 and Service 2.</li>
+                    <li><strong>Set Route</strong>: Define the endpoint path (use <code>{placeholder}</code> for dynamic
+                        path segments).</li>
+                    <li><strong>Add Parameters</strong>: Define query or path parameters and their test values (enums).
+                    </li>
+                    <li><strong>Run</strong>: Click "Run Comparison" to execute requests and analyze results.</li>
+                </ol>
+
+                <h3>3. Detailed Features</h3>
+
+                <h4>Parameter Sources</h4>
+                <ul>
+                    <li><strong>Manual</strong>: Directly input comma-separated values (e.g.,
+                        <code>active, inactive</code>).
+                    </li>
+                    <li><strong>Remote</strong>: Fetch test values from an external API. Configure the argument (e.g.,
+                        <code>marketId=1</code>) to pull dynamic IDs.
+                    </li>
+                </ul>
+
+                <h4>Comparison Rules</h4>
+                <ul>
+                    <li><strong>Array Alignment</strong>: If arrays return in random order, specify a <code>Key</code>
+                        (like <code>id</code>) for a given <code>Path</code> (like <code>data.users</code>) to align
+                        items before comparison.</li>
+                    <li><strong>Thresholds</strong>: Allow small floating-point differences for specific fields.</li>
+                    <li><strong>Ignore Paths</strong>: Exclude fields like timestamps or trace IDs from the diff.</li>
+                </ul>
+            </div>
         </div>
-
-        <button id="run-btn" onclick="runComparison()">Run Comparison</button>
-        <button id="download-btn" onclick="downloadReport()">Download Report</button>
     </div>
 
-    <div id="progress-container">
-        <div id="progress-bar"></div>
-    </div>
-
-    <div class="log-area" id="log"></div>
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
 
     <script>
+        // State
         let params = [];
-        // Rules state
         let arrayKeys = [];
         let thresholds = [];
         let ignorePaths = [];
-
         let currentReportId = null;
 
+        // --- UI Helpers ---
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    ${type === 'success' ? '<polyline points="20 6 9 17 4 12"></polyline>' :
+                    type === 'error' ? '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>' :
+                        '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>'}
+                </svg>
+                <span>${msg}</span>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function createInput(value, placeholder, onChange, style = "") {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = value || "";
+            input.placeholder = placeholder;
+            input.onchange = (e) => onChange(e.target.value);
+            if (style) input.style = style;
+            return input;
+        }
+
+        // --- Render Functions ---
         function renderParams() {
             const container = document.getElementById('params-list');
+            const emptyState = document.getElementById('params-empty');
             container.innerHTML = '';
+
+            if (params.length === 0) {
+                emptyState.style.display = 'flex';
+                return;
+            }
+            emptyState.style.display = 'none';
+
             params.forEach((p, i) => {
                 const row = document.createElement('div');
-                row.className = 'param-row';
+                row.className = 'list-item';
 
-                // Source selector affects visibility of other inputs
                 const isManual = p.source !== 'remote';
 
+                // Grid layout for the row content
                 row.innerHTML = `
-                <div style="flex: 0 0 100px;">
-                    <input type="text" placeholder="Name" value="${p.name}" onchange="updateParam(${i}, 'name', this.value)" style="width: 100%;">
-                </div>
-                <div style="flex: 0 0 80px;">
-                    <select onchange="updateParam(${i}, 'type', this.value)" style="width: 100%;">
-                        <option value="query" ${p.type === 'query' ? 'selected' : ''}>Query</option>
-                        <option value="path" ${p.type === 'path' ? 'selected' : ''}>Path</option>
-                    </select>
-                </div>
-                <div style="flex: 0 0 100px;">
-                    <select onchange="updateParam(${i}, 'source', this.value); renderParams();" style="width: 100%;">
-                        <option value="manual" ${p.source === 'manual' ? 'selected' : ''}>Manual</option>
-                        <option value="remote" ${p.source === 'remote' ? 'selected' : ''}>Remote</option>
-                    </select>
-                </div>
-                
-                ${isManual ? `
-                <div style="flex: 1;">
-                    <input type="text" placeholder="Enums (comma sep)" value="${p.enums}" onchange="updateParam(${i}, 'enums', this.value)" style="width: 100%;">
-                </div>
-                ` : `
-                <div style="flex: 1;">
-                    <input type="text" placeholder="Remote Arg (e.g. marketId)" value="${p.remote_arg}" onchange="updateParam(${i}, 'remote_arg', this.value)" style="width: 100%;">
-                </div>
-                `}
-
-                <div style="flex: 0 0 40px;">
-                    <button onclick="removeParam(${i})" style="background: #dc3545; width: 100%;">X</button>
-                </div>
-            `;
+                    <div style="flex: 2;">
+                        <input type="text" placeholder="Parameter Name" value="${p.name}" onchange="updateParam(${i}, 'name', this.value)" title="Parameter Name">
+                    </div>
+                    <div style="flex: 1;">
+                        <select onchange="updateParam(${i}, 'type', this.value)" title="Parameter Type">
+                            <option value="query" ${p.type === 'query' ? 'selected' : ''}>Query</option>
+                            <option value="path" ${p.type === 'path' ? 'selected' : ''}>Path</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1;">
+                        <select onchange="updateParam(${i}, 'source', this.value); renderParams();" title="Value Source">
+                            <option value="manual" ${p.source === 'manual' ? 'selected' : ''}>Manual</option>
+                            <option value="remote" ${p.source === 'remote' ? 'selected' : ''}>Remote</option>
+                        </select>
+                    </div>
+                    <div style="flex: 3;">
+                        ${isManual ?
+                        `<input type="text" placeholder="Values (e.g. 1, 2, 3)" value="${p.enums}" onchange="updateParam(${i}, 'enums', this.value)" title="Comma-separated values">` :
+                        `<input type="text" placeholder="Arg (e.g. id=1)" value="${p.remote_arg}" onchange="updateParam(${i}, 'remote_arg', this.value)" title="Remote Argument">`
+                    }
+                    </div>
+                    <button onclick="removeParam(${i})" class="btn-icon" title="Remove Parameter">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                `;
                 container.appendChild(row);
             });
         }
 
-        function updateParam(index, field, value) {
-            params[index][field] = value;
-        }
-
-        function addParam() {
-            params.push({ name: "", type: "query", source: "manual", enums: "", remote_arg: "" });
-            renderParams();
-        }
-
-        function removeParam(index) {
-            params.splice(index, 1);
-            renderParams();
-        }
-
-        // --- Rules UI Logic ---
-
         function renderRules() {
-            // Array Keys
-            const akContainer = document.getElementById('array-keys-list');
-            akContainer.innerHTML = '';
-            arrayKeys.forEach((item, i) => {
-                const row = document.createElement('div');
-                row.className = 'rule-row';
-                row.innerHTML = `
-                <input type="text" placeholder="Path (e.g. data.items)" value="${item.path}" onchange="arrayKeys[${i}].path = this.value">
-                <input type="text" placeholder="Index Key (e.g. id)" value="${item.key}" onchange="arrayKeys[${i}].key = this.value">
-                <button onclick="arrayKeys.splice(${i}, 1); renderRules();" style="background: #dc3545; width: 40px;">X</button>
-            `;
-                akContainer.appendChild(row);
+            // Helper to render simple list
+            const renderList = (data, containerId, emptyId, createFields) => {
+                const container = document.getElementById(containerId);
+                const empty = document.getElementById(emptyId);
+                container.innerHTML = '';
+                if (data.length === 0) {
+                    empty.style.display = 'block';
+                } else {
+                    empty.style.display = 'none';
+                    data.forEach((item, i) => {
+                        const row = document.createElement('div');
+                        row.className = 'list-item';
+                        row.style.marginBottom = '4px';
+                        row.style.padding = '4px 8px';
+
+                        const fieldsContainer = document.createElement('div');
+                        fieldsContainer.style = "flex: 1; display: flex; gap: 8px;";
+                        createFields(item, i, fieldsContainer);
+
+                        const delBtn = document.createElement('button');
+                        delBtn.className = 'btn-icon';
+                        delBtn.innerHTML = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+                        delBtn.onclick = () => {
+                            if (containerId === 'array-keys-list') arrayKeys.splice(i, 1);
+                            if (containerId === 'thresholds-list') thresholds.splice(i, 1);
+                            if (containerId === 'ignore-paths-list') ignorePaths.splice(i, 1);
+                            renderRules();
+                        };
+
+                        row.appendChild(fieldsContainer);
+                        row.appendChild(delBtn);
+                        container.appendChild(row);
+                    });
+                }
+            };
+
+            renderList(arrayKeys, 'array-keys-list', 'array-keys-empty', (item, i, el) => {
+                el.innerHTML = `
+                    <input type="text" placeholder="Path (e.g. data.list)" value="${item.path}" onchange="arrayKeys[${i}].path = this.value" style="flex:2">
+                    <input type="text" placeholder="Key (e.g. id)" value="${item.key}" onchange="arrayKeys[${i}].key = this.value" style="flex:1">
+                `;
             });
 
-            // Thresholds
-            const thContainer = document.getElementById('thresholds-list');
-            thContainer.innerHTML = '';
-            thresholds.forEach((item, i) => {
-                const row = document.createElement('div');
-                row.className = 'rule-row';
-                row.innerHTML = `
-                <input type="text" placeholder="Path (e.g. data.price)" value="${item.path}" onchange="thresholds[${i}].path = this.value">
-                <input type="number" step="0.0001" placeholder="Tolerance" value="${item.val}" onchange="thresholds[${i}].val = this.value">
-                <button onclick="thresholds.splice(${i}, 1); renderRules();" style="background: #dc3545; width: 40px;">X</button>
-            `;
-                thContainer.appendChild(row);
+            renderList(thresholds, 'thresholds-list', 'thresholds-empty', (item, i, el) => {
+                el.innerHTML = `
+                    <input type="text" placeholder="Path (e.g. amount)" value="${item.path}" onchange="thresholds[${i}].path = this.value" style="flex:2">
+                    <input type="number" step="0.0001" placeholder="Tol" value="${item.val}" onchange="thresholds[${i}].val = this.value" style="flex:1">
+                `;
             });
 
-            // Ignore Paths
-            const igContainer = document.getElementById('ignore-paths-list');
-            igContainer.innerHTML = '';
-            ignorePaths.forEach((val, i) => {
-                const row = document.createElement('div');
-                row.className = 'rule-row';
-                row.innerHTML = `
-                <input type="text" placeholder="Path to ignore" value="${val}" onchange="ignorePaths[${i}] = this.value">
-                <button onclick="ignorePaths.splice(${i}, 1); renderRules();" style="background: #dc3545; width: 40px;">X</button>
-            `;
-                igContainer.appendChild(row);
+            renderList(ignorePaths, 'ignore-paths-list', 'ignore-paths-empty', (val, i, el) => {
+                el.innerHTML = `
+                    <input type="text" placeholder="Path to ignore" value="${val}" onchange="ignorePaths[${i}] = this.value" style="width:100%">
+                `;
             });
         }
+
+        // --- Data Operations ---
+        function updateParam(index, field, value) { params[index][field] = value; }
+        function addParam() { params.push({ name: "", type: "query", source: "manual", enums: "", remote_arg: "" }); renderParams(); }
+        function removeParam(index) { params.splice(index, 1); renderParams(); }
 
         function addArrayKey() { arrayKeys.push({ path: "", key: "" }); renderRules(); }
         function addThreshold() { thresholds.push({ path: "", val: "0.01" }); renderRules(); }
         function addIgnorePath() { ignorePaths.push(""); renderRules(); }
 
-        function switchTab(id) {
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            event.target.classList.add('active');
-            document.getElementById(id).classList.add('active');
-        }
-
+        // --- Execution Logic ---
         async function runComparison() {
             const s1 = document.getElementById('service1').value;
             const s2 = document.getElementById('service2').value;
@@ -363,35 +932,15 @@
             const concurrent = document.getElementById('concurrent').checked;
 
             if (!s1 || !s2 || !route) {
-                alert("Please fill in Services and Route");
+                showToast("Please complete the Configuration section", "error");
                 return;
             }
 
-            // Construct Rules Object
-            let rules = {
-                array_keys: {},
-                thresholds: {},
-                ignore_paths: []
-            };
-
-            // Convert Array Keys List to Map
-            arrayKeys.forEach(item => {
-                if (item.path && item.key) {
-                    rules.array_keys[item.path] = item.key;
-                }
-            });
-
-            // Convert Thresholds List to Map
-            thresholds.forEach(item => {
-                if (item.path && item.val) {
-                    rules.thresholds[item.path] = parseFloat(item.val);
-                }
-            });
-
-            // Convert Ignore List
-            ignorePaths.forEach(val => {
-                if (val) rules.ignore_paths.push(val);
-            });
+            // Build Config
+            let rules = { array_keys: {}, thresholds: {}, ignore_paths: [] };
+            arrayKeys.forEach(item => { if (item.path && item.key) rules.array_keys[item.path] = item.key; });
+            thresholds.forEach(item => { if (item.path && item.val) rules.thresholds[item.path] = parseFloat(item.val); });
+            ignorePaths.forEach(val => { if (val) rules.ignore_paths.push(val); });
 
             const config = {
                 services: [s1, s2],
@@ -407,12 +956,16 @@
                 rules: rules
             };
 
-            document.getElementById('run-btn').disabled = true;
+            // UI State: Running
+            const btn = document.getElementById('run-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<svg class="animate-spin" width="14" height="14" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" stroke-opacity="0.25"></circle><path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> Running...`;
+
             document.getElementById('download-btn').style.display = 'none';
             currentReportId = null;
-
             const log = document.getElementById('log');
-            log.innerText = "Starting...\n";
+            log.innerHTML = "<span style='color: #64748b'>Initialized... waiting for stream.</span>\n";
+            document.getElementById('progress-bar').style.width = "0%";
 
             try {
                 const response = await fetch('/api/run', {
@@ -427,26 +980,20 @@
                 while (true) {
                     const { done, value } = await reader.read();
                     if (done) break;
-
                     const chunk = decoder.decode(value);
                     const lines = chunk.split('\n\n');
-
                     for (const line of lines) {
                         if (line.startsWith('data: ')) {
-                            const jsonStr = line.substring(6);
-                            try {
-                                const msg = JSON.parse(jsonStr);
-                                handleMessage(msg);
-                            } catch (e) {
-                                console.error("Error parsing SSE:", e);
-                            }
+                            try { handleMessage(JSON.parse(line.substring(6))); } catch (e) { console.error(e); }
                         }
                     }
                 }
             } catch (e) {
-                log.innerText += "Error: " + e.message + "\n";
+                log.innerHTML += `<span style="color:var(--danger)">Connection Error: ${e.message}</span>\n`;
+                showToast("Connection failed", "error");
             } finally {
-                document.getElementById('run-btn').disabled = false;
+                btn.disabled = false;
+                btn.innerHTML = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Run Comparison`;
             }
         }
 
@@ -455,20 +1002,22 @@
             const pb = document.getElementById('progress-bar');
 
             if (msg.type === 'log') {
-                log.innerText += msg.message + "\n";
+                log.innerHTML += `<div>${msg.message}</div>`;
                 log.scrollTop = log.scrollHeight;
             } else if (msg.type === 'progress') {
                 pb.style.width = msg.value + "%";
             } else if (msg.type === 'result') {
-                log.innerText += "\n" + msg.message + "\n";
+                log.innerHTML += `<div style="color:var(--success); margin-top:8px; font-weight:bold;">${msg.message}</div>`;
                 if (msg.report_id) {
                     currentReportId = msg.report_id;
-                    document.getElementById('download-btn').style.display = 'inline-block';
+                    document.getElementById('download-btn').style.display = 'inline-flex';
+                    showToast("Comparison completed successfully", "success");
+                } else {
+                    showToast(msg.message, "info");
                 }
-                alert(msg.message);
             } else if (msg.type === 'error') {
-                log.innerText += "ERROR: " + msg.message + "\n";
-                alert("Error: " + msg.message);
+                log.innerHTML += `<div style="color:var(--danger); font-weight:bold;">ERROR: ${msg.message}</div>`;
+                showToast(msg.message, "error");
             }
         }
 
@@ -477,10 +1026,34 @@
             window.location.href = '/api/download?id=' + currentReportId;
         }
 
+        // --- Modal Logic ---
+        function openHelp() {
+            const el = document.getElementById('helpModal');
+            el.classList.add('active');
+            el.style.display = 'flex';
+        }
+        function closeHelp() {
+            const el = document.getElementById('helpModal');
+            el.classList.remove('active');
+            setTimeout(() => { if (!el.classList.contains('active')) el.style.display = 'none'; }, 300);
+        }
+        window.onclick = function (event) {
+            if (event.target == document.getElementById('helpModal')) closeHelp();
+        }
+
+        // Style for spinner
+        const style = document.createElement('style');
+        style.innerHTML = `
+            @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+            .animate-spin { animation: spin 1s linear infinite; }
+        `;
+        document.head.appendChild(style);
+
+        // Init
         renderParams();
         renderRules();
-    </script>
 
+    </script>
 </body>
 
 </html>
