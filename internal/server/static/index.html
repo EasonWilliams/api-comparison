@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Comparison Tool</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input[type="text"],
+        textarea,
+        input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 20px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+
+        button:disabled {
+            background-color: #ccc;
+        }
+
+        .param-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 5px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .param-row input,
+        .param-row select {
+            flex: 1;
+        }
+
+        .rule-group {
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            background: #fafafa;
+        }
+
+        .rule-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .rule-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .rule-row input {
+            flex: 1;
+        }
+
+        .log-area {
+            background: #f4f4f4;
+            padding: 10px;
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+
+        #progress-container {
+            margin: 20px 0;
+            background: #eee;
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            height: 100%;
+            background: #28a745;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #ccc;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            border-bottom: none;
+        }
+
+        .tab.active {
+            border-color: #ccc;
+            border-bottom-color: white;
+            font-weight: bold;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        #download-btn {
+            display: none;
+            background-color: #28a745;
+            margin-left: 10px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>API Comparison Tool</h1>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('config')">Configuration</div>
+        <div class="tab" onclick="switchTab('params')">Parameters</div>
+        <div class="tab" onclick="switchTab('rules')">Rules</div>
+    </div>
+
+    <div id="config" class="tab-content active">
+        <div class="form-group">
+            <label>Service 1 URL</label>
+            <input type="text" id="service1" placeholder="http://localhost:8080">
+        </div>
+        <div class="form-group">
+            <label>Service 2 URL</label>
+            <input type="text" id="service2" placeholder="http://prod.api.com">
+        </div>
+        <div class="form-group">
+            <label>Route</label>
+            <input type="text" id="route" placeholder="/api/v1/resource">
+        </div>
+    </div>
+
+    <div id="params" class="tab-content">
+        <div id="params-list">
+            <!-- Param rows here -->
+        </div>
+        <button onclick="addParam()" style="margin-top: 10px;">+ Add Parameter</button>
+    </div>
+
+    <div id="rules" class="tab-content">
+        <div class="rule-group">
+            <div class="rule-header">
+                <span>Array Index Keys (对齐规则)</span>
+                <button onclick="addArrayKey()" style="padding: 2px 10px; font-size: 12px;">+ Add</button>
+            </div>
+            <div id="array-keys-list"></div>
+            <small style="color: #666; display: block; margin-top: 5px;">
+                Example: Path="data.items", Key="id" (or "0" for array index)
+            </small>
+        </div>
+
+        <div class="rule-group">
+            <div class="rule-header">
+                <span>Thresholds (误差阈值)</span>
+                <button onclick="addThreshold()" style="padding: 2px 10px; font-size: 12px;">+ Add</button>
+            </div>
+            <div id="thresholds-list"></div>
+            <small style="color: #666; display: block; margin-top: 5px;">
+                Example: Path="data.price", Tolerance="0.01" (Supports *)
+            </small>
+        </div>
+
+        <div class="rule-group">
+            <div class="rule-header">
+                <span>Ignore Paths (忽略字段)</span>
+                <button onclick="addIgnorePath()" style="padding: 2px 10px; font-size: 12px;">+ Add</button>
+            </div>
+            <div id="ignore-paths-list"></div>
+            <small style="color: #666; display: block; margin-top: 5px;">
+                Example: "data.timestamp" or "items.*.created_at"
+            </small>
+        </div>
+    </div>
+
+    <div style="margin-top: 20px;">
+        <div class="form-group" style="margin-bottom: 10px;">
+            <label style="display: flex; align-items: center; cursor: pointer;">
+                <input type="checkbox" id="concurrent" checked style="width: auto; margin-right: 10px;">
+                Concurrent Requests (并发请求)
+            </label>
+            <small style="color: #666;">If unchecked, requests will be sent sequentially.</small>
+        </div>
+
+        <button id="run-btn" onclick="runComparison()">Run Comparison</button>
+        <button id="download-btn" onclick="downloadReport()">Download Report</button>
+    </div>
+
+    <div id="progress-container">
+        <div id="progress-bar"></div>
+    </div>
+
+    <div class="log-area" id="log"></div>
+
+    <script>
+        let params = [];
+        // Rules state
+        let arrayKeys = [];
+        let thresholds = [];
+        let ignorePaths = [];
+
+        let currentReportId = null;
+
+        function renderParams() {
+            const container = document.getElementById('params-list');
+            container.innerHTML = '';
+            params.forEach((p, i) => {
+                const row = document.createElement('div');
+                row.className = 'param-row';
+
+                // Source selector affects visibility of other inputs
+                const isManual = p.source !== 'remote';
+
+                row.innerHTML = `
+                <div style="flex: 0 0 100px;">
+                    <input type="text" placeholder="Name" value="${p.name}" onchange="updateParam(${i}, 'name', this.value)" style="width: 100%;">
+                </div>
+                <div style="flex: 0 0 80px;">
+                    <select onchange="updateParam(${i}, 'type', this.value)" style="width: 100%;">
+                        <option value="query" ${p.type === 'query' ? 'selected' : ''}>Query</option>
+                        <option value="path" ${p.type === 'path' ? 'selected' : ''}>Path</option>
+                    </select>
+                </div>
+                <div style="flex: 0 0 100px;">
+                    <select onchange="updateParam(${i}, 'source', this.value); renderParams();" style="width: 100%;">
+                        <option value="manual" ${p.source === 'manual' ? 'selected' : ''}>Manual</option>
+                        <option value="remote" ${p.source === 'remote' ? 'selected' : ''}>Remote</option>
+                    </select>
+                </div>
+                
+                ${isManual ? `
+                <div style="flex: 1;">
+                    <input type="text" placeholder="Enums (comma sep)" value="${p.enums}" onchange="updateParam(${i}, 'enums', this.value)" style="width: 100%;">
+                </div>
+                ` : `
+                <div style="flex: 1;">
+                    <input type="text" placeholder="Remote Arg (e.g. marketId)" value="${p.remote_arg}" onchange="updateParam(${i}, 'remote_arg', this.value)" style="width: 100%;">
+                </div>
+                `}
+
+                <div style="flex: 0 0 40px;">
+                    <button onclick="removeParam(${i})" style="background: #dc3545; width: 100%;">X</button>
+                </div>
+            `;
+                container.appendChild(row);
+            });
+        }
+
+        function updateParam(index, field, value) {
+            params[index][field] = value;
+        }
+
+        function addParam() {
+            params.push({ name: "", type: "query", source: "manual", enums: "", remote_arg: "" });
+            renderParams();
+        }
+
+        function removeParam(index) {
+            params.splice(index, 1);
+            renderParams();
+        }
+
+        // --- Rules UI Logic ---
+
+        function renderRules() {
+            // Array Keys
+            const akContainer = document.getElementById('array-keys-list');
+            akContainer.innerHTML = '';
+            arrayKeys.forEach((item, i) => {
+                const row = document.createElement('div');
+                row.className = 'rule-row';
+                row.innerHTML = `
+                <input type="text" placeholder="Path (e.g. data.items)" value="${item.path}" onchange="arrayKeys[${i}].path = this.value">
+                <input type="text" placeholder="Index Key (e.g. id)" value="${item.key}" onchange="arrayKeys[${i}].key = this.value">
+                <button onclick="arrayKeys.splice(${i}, 1); renderRules();" style="background: #dc3545; width: 40px;">X</button>
+            `;
+                akContainer.appendChild(row);
+            });
+
+            // Thresholds
+            const thContainer = document.getElementById('thresholds-list');
+            thContainer.innerHTML = '';
+            thresholds.forEach((item, i) => {
+                const row = document.createElement('div');
+                row.className = 'rule-row';
+                row.innerHTML = `
+                <input type="text" placeholder="Path (e.g. data.price)" value="${item.path}" onchange="thresholds[${i}].path = this.value">
+                <input type="number" step="0.0001" placeholder="Tolerance" value="${item.val}" onchange="thresholds[${i}].val = this.value">
+                <button onclick="thresholds.splice(${i}, 1); renderRules();" style="background: #dc3545; width: 40px;">X</button>
+            `;
+                thContainer.appendChild(row);
+            });
+
+            // Ignore Paths
+            const igContainer = document.getElementById('ignore-paths-list');
+            igContainer.innerHTML = '';
+            ignorePaths.forEach((val, i) => {
+                const row = document.createElement('div');
+                row.className = 'rule-row';
+                row.innerHTML = `
+                <input type="text" placeholder="Path to ignore" value="${val}" onchange="ignorePaths[${i}] = this.value">
+                <button onclick="ignorePaths.splice(${i}, 1); renderRules();" style="background: #dc3545; width: 40px;">X</button>
+            `;
+                igContainer.appendChild(row);
+            });
+        }
+
+        function addArrayKey() { arrayKeys.push({ path: "", key: "" }); renderRules(); }
+        function addThreshold() { thresholds.push({ path: "", val: "0.01" }); renderRules(); }
+        function addIgnorePath() { ignorePaths.push(""); renderRules(); }
+
+        function switchTab(id) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(id).classList.add('active');
+        }
+
+        async function runComparison() {
+            const s1 = document.getElementById('service1').value;
+            const s2 = document.getElementById('service2').value;
+            const route = document.getElementById('route').value;
+            const concurrent = document.getElementById('concurrent').checked;
+
+            if (!s1 || !s2 || !route) {
+                alert("Please fill in Services and Route");
+                return;
+            }
+
+            // Construct Rules Object
+            let rules = {
+                array_keys: {},
+                thresholds: {},
+                ignore_paths: []
+            };
+
+            // Convert Array Keys List to Map
+            arrayKeys.forEach(item => {
+                if (item.path && item.key) {
+                    rules.array_keys[item.path] = item.key;
+                }
+            });
+
+            // Convert Thresholds List to Map
+            thresholds.forEach(item => {
+                if (item.path && item.val) {
+                    rules.thresholds[item.path] = parseFloat(item.val);
+                }
+            });
+
+            // Convert Ignore List
+            ignorePaths.forEach(val => {
+                if (val) rules.ignore_paths.push(val);
+            });
+
+            const config = {
+                services: [s1, s2],
+                route: route,
+                concurrent: concurrent,
+                params: params.map(p => ({
+                    name: p.name,
+                    type: p.type,
+                    source: p.source || "manual",
+                    enums: p.source === 'remote' ? [] : p.enums.split(',').map(s => s.trim()).filter(s => s),
+                    remote_arg: p.source === 'remote' ? p.remote_arg : ""
+                })),
+                rules: rules
+            };
+
+            document.getElementById('run-btn').disabled = true;
+            document.getElementById('download-btn').style.display = 'none';
+            currentReportId = null;
+
+            const log = document.getElementById('log');
+            log.innerText = "Starting...\n";
+
+            try {
+                const response = await fetch('/api/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n\n');
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const jsonStr = line.substring(6);
+                            try {
+                                const msg = JSON.parse(jsonStr);
+                                handleMessage(msg);
+                            } catch (e) {
+                                console.error("Error parsing SSE:", e);
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                log.innerText += "Error: " + e.message + "\n";
+            } finally {
+                document.getElementById('run-btn').disabled = false;
+            }
+        }
+
+        function handleMessage(msg) {
+            const log = document.getElementById('log');
+            const pb = document.getElementById('progress-bar');
+
+            if (msg.type === 'log') {
+                log.innerText += msg.message + "\n";
+                log.scrollTop = log.scrollHeight;
+            } else if (msg.type === 'progress') {
+                pb.style.width = msg.value + "%";
+            } else if (msg.type === 'result') {
+                log.innerText += "\n" + msg.message + "\n";
+                if (msg.report_id) {
+                    currentReportId = msg.report_id;
+                    document.getElementById('download-btn').style.display = 'inline-block';
+                }
+                alert(msg.message);
+            } else if (msg.type === 'error') {
+                log.innerText += "ERROR: " + msg.message + "\n";
+                alert("Error: " + msg.message);
+            }
+        }
+
+        function downloadReport() {
+            if (!currentReportId) return;
+            window.location.href = '/api/download?id=' + currentReportId;
+        }
+
+        renderParams();
+        renderRules();
+    </script>
+
+</body>
+
+</html>
