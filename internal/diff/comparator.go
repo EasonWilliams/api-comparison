@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"api-comparison/internal/model"
 )
@@ -15,6 +16,8 @@ import (
 // Comparator holds the rules for comparison.
 type Comparator struct {
 	Rules model.ComparisonRules
+	// cache for wildcard matches could be added here if performance is critical
+	ignoreCache sync.Map
 }
 
 // NewComparator creates a new comparator with the given rules.
@@ -61,6 +64,11 @@ func truncate(s string, max int) string {
 func (c *Comparator) compareRecursive(v1, v2 any, path string) []model.DiffItem {
 	var diffs []model.DiffItem
 
+	// Check for Ignore
+	if c.isIgnored(path) {
+		return nil
+	}
+
 	// Handle nil
 	if v1 == nil && v2 == nil {
 		return nil
@@ -69,16 +77,16 @@ func (c *Comparator) compareRecursive(v1, v2 any, path string) []model.DiffItem 
 		return []model.DiffItem{{Path: path, Value1: v1, Value2: v2, Message: "One value is nil"}}
 	}
 
-	// Check for Ignore
-	if c.isIgnored(path) {
-		return nil
-	}
-
-	// Type check
+	// Type check (after nil check)
 	t1 := reflect.TypeOf(v1)
 	t2 := reflect.TypeOf(v2)
 	if t1.Kind() != t2.Kind() {
-		return []model.DiffItem{{Path: path, Value1: v1, Value2: v2, Message: fmt.Sprintf("Type mismatch: %v vs %v", t1, t2)}}
+		// Attempt numeric conversion (int vs float) if both are numbers
+		if isNumber(v1) && isNumber(v2) {
+			// Fall through to scalar comparison
+		} else {
+			return []model.DiffItem{{Path: path, Value1: v1, Value2: v2, Message: fmt.Sprintf("Type mismatch: %v vs %v", t1, t2)}}
+		}
 	}
 
 	switch val1 := v1.(type) {
@@ -175,7 +183,17 @@ func (c *Comparator) compareArrayKeyed(val1, val2 []any, path, indexField string
 	map2, err2 := mapArrayByIndex(val2, indexField, isNumericIndex)
 
 	if err1 != nil || err2 != nil {
-		diffs = append(diffs, model.DiffItem{Path: path, Message: fmt.Sprintf("Failed to index array by '%s': %v, %v", indexField, err1, err2)})
+		// Fallback to index comparison if keying fails?
+		// Or just error out. Error out is safer to alert user config is wrong.
+		// But let's log it as a diff item.
+		msg := ""
+		if err1 != nil {
+			msg += fmt.Sprintf("Resp1: %v; ", err1)
+		}
+		if err2 != nil {
+			msg += fmt.Sprintf("Resp2: %v", err2)
+		}
+		diffs = append(diffs, model.DiffItem{Path: path, Message: fmt.Sprintf("Failed to align array by '%s': %s", indexField, msg)})
 		return diffs
 	}
 
@@ -198,6 +216,7 @@ func (c *Comparator) compareArrayKeyed(val1, val2 []any, path, indexField string
 	for _, k := range sortedKeys {
 		item1, ok1 := map1[k]
 		item2, ok2 := map2[k]
+		// Using bracket notation for keyed path: items[id=101]
 		childPath := fmt.Sprintf("%s[%s=%s]", path, indexField, k)
 
 		if ok1 && ok2 {
@@ -235,7 +254,11 @@ func (c *Comparator) compareScalar(val1, val2 any, path string) []model.DiffItem
 			}
 		} else {
 			if n1 != n2 {
-				diffs = append(diffs, model.DiffItem{Path: path, Value1: val1, Value2: val2, Message: "Numeric mismatch (exact)"})
+				// For exact match, we should be careful with float precision
+				// But user didn't ask for threshold, so strict equality is expected?
+				// Actually, JSON unmarshal uses float64.
+				// Let's use a tiny epsilon by default? No, strict is safer.
+				diffs = append(diffs, model.DiffItem{Path: path, Value1: val1, Value2: val2, Message: "Numeric mismatch"})
 			}
 		}
 	} else {
@@ -284,29 +307,31 @@ func (c *Comparator) isIgnored(path string) bool {
 	if len(c.Rules.IgnorePaths) == 0 {
 		return false
 	}
+	// Optimization: could cache results for repeated path checks
+	if cached, ok := c.ignoreCache.Load(path); ok {
+		return cached.(bool)
+	}
+
+	result := false
 	for _, pattern := range c.Rules.IgnorePaths {
 		if pattern == path {
-			return true
+			result = true
+			break
 		}
 		if strings.Contains(pattern, "*") && matchWildcard(pattern, path) {
-			return true
+			result = true
+			break
 		}
 	}
-	return false
+	c.ignoreCache.Store(path, result)
+	return result
 }
 
 // matchWildcard supports simple '*' matching any single path segment.
 // It handles array indices like [0] or [id=1] as segments.
 func matchWildcard(pattern, path string) bool {
-	// Split by '.' but handle brackets correctly
-	// Instead of complex regex, let's normalize path first.
-	// "items[0].price" -> "items.0.price"
-	// "items[id=1].price" -> "items.1.price" (roughly)
-
-	// Normalize path segments
 	normPath := normalizePath(path)
 
-	// Split both by dot
 	pParts := strings.Split(pattern, ".")
 	pathParts := strings.Split(normPath, ".")
 
@@ -327,10 +352,6 @@ func matchWildcard(pattern, path string) bool {
 
 func normalizePath(path string) string {
 	// Convert [xxx] to .xxx to simplify matching
-	// e.g. "items[0].val" -> "items.0.val"
-	// "items[id=1].val" -> "items.1.val"
-	// "items[key=foo].val" -> "items.foo.val"
-
 	var sb strings.Builder
 	inBracket := false
 
@@ -347,29 +368,19 @@ func normalizePath(path string) string {
 		}
 
 		if inBracket {
-			// If inside bracket, we might have "id=1"
-			// We want to extract just the value "1"
-			// But wait, the value might be complex.
-			// For simpler matching, let's just keep the whole content inside bracket
-			// or strip "key=" prefix if present.
-			// Actually, simplest is to just copy chars.
-			// But we need to handle the "key=" part if we want robust matching?
-			// The previous regex implementation extracted the value after '='.
-			// Let's replicate that simply.
-
-			// We need to read until ']'
+			// Extract value after '=' if present, or whole content
+			// e.g. "id=1" -> "1"
 			start := i
 			for i < len(path) && path[i] != ']' {
 				i++
 			}
 			content := path[start:i]
-			// content is "0" or "id=1"
 			if idx := strings.IndexByte(content, '='); idx != -1 {
 				sb.WriteString(content[idx+1:])
 			} else {
 				sb.WriteString(content)
 			}
-			i-- // Backtrack because loop increments
+			i-- // Backtrack
 		} else {
 			sb.WriteByte(char)
 		}
@@ -400,7 +411,7 @@ func mapArrayByIndex(arr []any, indexField string, isNumeric bool) (map[string]a
 			var found bool
 			idVal, found = obj[indexField]
 			if !found {
-				return nil, fmt.Errorf("field not found")
+				return nil, fmt.Errorf("field '%s' not found", indexField)
 			}
 		}
 		key := fmt.Sprintf("%v", idVal)

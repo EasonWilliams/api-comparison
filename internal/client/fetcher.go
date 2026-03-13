@@ -142,7 +142,6 @@ func buildURL(base, route string, values map[string]string, defs []model.Param) 
 	}
 
 	// Join base path with route path
-	// Use JoinPath if available (Go 1.19+), but manual join is safe if careful
 	basePath := strings.TrimRight(u.Path, "/")
 	if !strings.HasPrefix(finalPath, "/") {
 		finalPath = "/" + finalPath

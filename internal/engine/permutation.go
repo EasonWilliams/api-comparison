@@ -60,12 +60,3 @@ func PermutationGenerator(params []model.Param) <-chan map[string]string {
 
 	return ch
 }
-
-// GeneratePermutations is kept for compatibility but uses the generator.
-func GeneratePermutations(params []model.Param) []map[string]string {
-	var results []map[string]string
-	for p := range PermutationGenerator(params) {
-		results = append(results, p)
-	}
-	return results
-}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"runtime"
 	"strings"
@@ -184,7 +185,7 @@ func (s *Server) runPipeline(ctx context.Context, config model.Config, total int
 					return
 				}
 
-				s.processJob(ctx, config, p, &failedCount, &diffs, &mu)
+				s.processJob(ctx, config, p, &failedCount, &diffs, &mu, send)
 
 				// Progress
 				curr := atomic.AddInt64(&processed, 1)
@@ -222,19 +223,25 @@ func (s *Server) runPipeline(ctx context.Context, config model.Config, total int
 	}
 }
 
-func (s *Server) processJob(ctx context.Context, config model.Config, p map[string]string, failedCount *int64, diffs *[]model.DiffDetail, mu *sync.Mutex) {
+func (s *Server) processJob(ctx context.Context, config model.Config, p map[string]string, failedCount *int64, diffs *[]model.DiffDetail, mu *sync.Mutex, send func(LogMessage)) {
 	responses := s.fetcher.FetchAll(ctx, config.Services, config.Route, p, config.Params)
+	timestamp := time.Now().Format("2006-01-02 15:04:05")
 
 	var (
-		errs    []string
-		bodies  [][]byte
-		respMap = make(map[string]string)
-		urlMap  = make(map[string]string)
+		errs      []string
+		bodies    [][]byte
+		respMap   = make(map[string]string)
+		urlMap    = make(map[string]string)
+		durMap    = make(map[string]string)
+		durations []time.Duration
 	)
 
+	// Collect data
 	for _, srv := range config.Services {
 		resp := responses[srv]
 		urlMap[srv] = resp.URL
+		durMap[srv] = fmt.Sprintf("%dms", resp.Duration.Milliseconds())
+		durations = append(durations, resp.Duration)
 
 		if resp.Error != nil {
 			errs = append(errs, fmt.Sprintf("%s: %v", srv, resp.Error))
@@ -242,7 +249,6 @@ func (s *Server) processJob(ctx context.Context, config model.Config, p map[stri
 		} else {
 			bodies = append(bodies, resp.Body)
 			if len(resp.Body) > maxBodySizeReport {
-				// Use string conversion to handle potential UTF-8 truncation issues gracefully (Go replaces invalid bytes)
 				respMap[srv] = string(resp.Body[:maxBodySizeReport]) + "... (truncated)"
 			} else {
 				respMap[srv] = string(resp.Body)
@@ -250,42 +256,93 @@ func (s *Server) processJob(ctx context.Context, config model.Config, p map[stri
 		}
 	}
 
+	// 1. Check Fetch Errors
 	if len(errs) > 0 {
 		atomic.AddInt64(failedCount, 1)
 		s.appendDiff(mu, diffs, model.DiffDetail{
+			Timestamp: timestamp,
 			Params:    p,
 			URLs:      urlMap,
 			Responses: respMap,
+			Durations: durMap,
 			Details: []model.DiffItem{{
 				Path:    "",
 				Message: fmt.Sprintf("Fetch errors: %s", strings.Join(errs, "; ")),
 			}},
 		})
+		send(LogMessage{Type: "log", Message: fmt.Sprintf("[FAIL] Fetch Error: %v", p)})
 		return
 	}
 
+	// 2. Check Response Time (if configured)
+	var timeDiffItems []model.DiffItem
+	if config.Rules.MaxTimeDiffPercent > 0 && len(durations) >= 2 {
+		// Compare first two services
+		d1 := float64(durations[0].Milliseconds())
+		d2 := float64(durations[1].Milliseconds())
+
+		// Avoid division by zero
+		base := d1
+		if base == 0 {
+			base = 1
+		}
+
+		diffPct := math.Abs(d1-d2) / base * 100
+		if diffPct > config.Rules.MaxTimeDiffPercent {
+			timeDiffItems = append(timeDiffItems, model.DiffItem{
+				Path:      "ResponseTime",
+				Value1:    fmt.Sprintf("%.0fms", d1),
+				Value2:    fmt.Sprintf("%.0fms", d2),
+				Message:   fmt.Sprintf("Time difference %.1f%% > %.1f%%", diffPct, config.Rules.MaxTimeDiffPercent),
+				Threshold: fmt.Sprintf("%.1f%%", config.Rules.MaxTimeDiffPercent),
+			})
+		}
+	}
+
+	// 3. Check JSON Content
+	var contentDiffItems []model.DiffItem
 	if len(bodies) >= 2 {
 		items, err := diff.CompareJSON(bodies[0], bodies[1], config.Rules)
 		if err != nil {
-			atomic.AddInt64(failedCount, 1)
-			s.appendDiff(mu, diffs, model.DiffDetail{
-				Params:    p,
-				URLs:      urlMap,
-				Responses: respMap,
-				Details: []model.DiffItem{{
-					Path:    "",
-					Message: fmt.Sprintf("Comparison error: %v", err),
-				}},
+			contentDiffItems = append(contentDiffItems, model.DiffItem{
+				Path:    "",
+				Message: fmt.Sprintf("Comparison error: %v", err),
 			})
-		} else if len(items) > 0 {
-			atomic.AddInt64(failedCount, 1)
-			s.appendDiff(mu, diffs, model.DiffDetail{
-				Params:    p,
-				URLs:      urlMap,
-				Responses: respMap,
-				Details:   items,
-			})
+		} else {
+			contentDiffItems = items
 		}
+	}
+
+	// Combine Failures
+	allDiffs := append(timeDiffItems, contentDiffItems...)
+	if len(allDiffs) > 0 {
+		atomic.AddInt64(failedCount, 1)
+		s.appendDiff(mu, diffs, model.DiffDetail{
+			Timestamp: timestamp,
+			Params:    p,
+			URLs:      urlMap,
+			Responses: respMap,
+			Durations: durMap,
+			Details:   allDiffs,
+		})
+
+		// Generate Summary Log
+		var reasons []string
+		if len(timeDiffItems) > 0 {
+			reasons = append(reasons, "Time Mismatch")
+		}
+		if len(contentDiffItems) > 0 {
+			reasons = append(reasons, fmt.Sprintf("Content Diff (%d)", len(contentDiffItems)))
+		}
+
+		// Format params for log
+		var paramStr []string
+		for k, v := range p {
+			paramStr = append(paramStr, fmt.Sprintf("%s=%s", k, v))
+		}
+
+		logMsg := fmt.Sprintf("[FAIL] %s | %s", strings.Join(paramStr, ", "), strings.Join(reasons, ", "))
+		send(LogMessage{Type: "log", Message: logMsg})
 	}
 }
 

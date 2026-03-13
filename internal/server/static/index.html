@@ -7,16 +7,18 @@
     <title>API Comparison Dashboard</title>
     <style>
         :root {
-            /* Color System - Slate & Blue */
-            --primary-50: #eff6ff;
-            --primary-100: #dbeafe;
-            --primary-500: #3b82f6;
-            --primary-600: #2563eb;
-            --primary-700: #1d4ed8;
+            /* Brand Colors */
+            --brand-50: #eff6ff;
+            --brand-100: #dbeafe;
+            --brand-200: #bfdbfe;
+            --brand-500: #3b82f6;
+            --brand-600: #2563eb;
+            --brand-700: #1d4ed8;
 
+            /* Slate Grays */
             --slate-50: #f8fafc;
             --slate-100: #f1f5f9;
-            --slate-200: #e2e8f000;
+            --slate-200: #e2e8f0;
             --slate-300: #cbd5e1;
             --slate-400: #94a3b8;
             --slate-500: #64748b;
@@ -25,36 +27,35 @@
             --slate-800: #1e293b;
             --slate-900: #0f172a;
 
+            /* Semantics */
             --success: #10b981;
             --danger: #ef4444;
             --warning: #f59e0b;
 
-            /* Semantic Colors */
+            /* Theme Variables */
             --bg-body: var(--slate-100);
             --bg-card: #ffffff;
-            --text-primary: var(--slate-800);
+            --bg-input: #ffffff;
+            --bg-input-disabled: var(--slate-50);
+
+            --text-primary: var(--slate-900);
             --text-secondary: var(--slate-500);
-            --border-color: var(--slate-200);
-            --input-bg: #ffffff;
-            --focus-ring: rgba(59, 130, 246, 0.4);
+            --text-tertiary: var(--slate-400);
 
-            /* Spacing & Layout */
-            --radius-sm: 6px;
-            --radius-md: 8px;
-            --radius-lg: 12px;
-            --spacing-xs: 4px;
-            --spacing-sm: 8px;
-            --spacing-md: 16px;
-            --spacing-lg: 24px;
+            --border-light: var(--slate-200);
+            --border-hover: var(--slate-300);
+            --border-focus: var(--brand-500);
 
-            /* Shadows */
             --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
             --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
             --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 
-            /* Typography */
-            --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace;
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
         }
 
         * {
@@ -72,16 +73,17 @@
             flex-direction: column;
             overflow: hidden;
             font-size: 14px;
+            -webkit-font-smoothing: antialiased;
         }
 
-        /* --- Layout Structures --- */
+        /* --- Layout --- */
         .app-container {
             display: flex;
             flex-direction: column;
             height: 100%;
-            padding: var(--spacing-md);
-            gap: var(--spacing-md);
-            max-width: 1920px;
+            padding: 20px;
+            gap: 20px;
+            max-width: 1600px;
             margin: 0 auto;
             width: 100%;
         }
@@ -89,76 +91,73 @@
         .grid-main {
             display: grid;
             grid-template-columns: 3fr 2fr;
-            gap: var(--spacing-md);
+            gap: 20px;
             flex: 1;
             min-height: 0;
-            /* Critical for scrolling */
         }
 
-        /* --- Components: Cards --- */
+        /* --- Components --- */
         .card {
             background: var(--bg-card);
             border-radius: var(--radius-lg);
-            border: 1px solid var(--border-color);
+            border: 1px solid var(--border-light);
             box-shadow: var(--shadow-sm);
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            transition: box-shadow 0.2s;
-        }
-
-        .card:hover {
-            box-shadow: var(--shadow-md);
+            transition: all 0.2s ease;
         }
 
         .card-header {
-            padding: var(--spacing-sm) var(--spacing-md);
-            border-bottom: 1px solid var(--border-color);
-            background: rgba(255, 255, 255, 0.8);
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border-light);
+            background: rgba(255, 255, 255, 0.9);
             backdrop-filter: blur(8px);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            height: 50px;
+            height: 56px;
             flex-shrink: 0;
         }
 
         .card-title {
             font-weight: 600;
-            color: var(--slate-700);
+            color: var(--slate-800);
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
             font-size: 0.95rem;
         }
 
-        .card-title::before {
-            content: '';
-            width: 4px;
-            height: 16px;
-            background: var(--primary-500);
-            border-radius: 2px;
-            display: block;
+        .card-title-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background: var(--brand-50);
+            color: var(--brand-600);
+            border-radius: 6px;
         }
 
         .card-body {
             flex: 1;
             overflow-y: auto;
-            padding: var(--spacing-md);
+            padding: 20px;
             position: relative;
         }
 
-        /* --- Components: Forms --- */
-        .form-row {
+        /* Form Elements */
+        .form-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: var(--spacing-md);
+            gap: 20px;
         }
 
         .form-group {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 8px;
         }
 
         label {
@@ -172,30 +171,31 @@
         input[type="text"],
         input[type="number"],
         select {
-            height: 36px;
+            height: 40px;
             padding: 0 12px;
-            border: 1px solid var(--border-color);
+            border: 1px solid var(--border-light);
             border-radius: var(--radius-sm);
             font-size: 0.9rem;
             color: var(--text-primary);
-            background: var(--input-bg);
-            transition: all 0.2s ease;
+            background: var(--bg-input);
+            transition: all 0.2s;
             width: 100%;
+        }
+
+        input:hover,
+        select:hover {
+            border-color: var(--border-hover);
         }
 
         input:focus,
         select:focus {
-            border-color: var(--primary-500);
-            box-shadow: 0 0 0 3px var(--focus-ring);
+            border-color: var(--brand-500);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
         }
 
-        input::placeholder {
-            color: var(--slate-300);
-        }
-
-        /* --- Components: Buttons --- */
+        /* Buttons */
         .btn {
-            height: 32px;
+            height: 36px;
             padding: 0 16px;
             border-radius: var(--radius-sm);
             font-weight: 500;
@@ -204,55 +204,47 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
+            gap: 8px;
             border: 1px solid transparent;
             transition: all 0.2s;
             white-space: nowrap;
         }
 
+        .btn:active {
+            transform: translateY(1px);
+        }
+
         .btn-sm {
-            height: 28px;
-            padding: 0 10px;
+            height: 30px;
+            padding: 0 12px;
             font-size: 0.8rem;
         }
 
-        .btn-icon {
-            width: 28px;
-            height: 28px;
-            padding: 0;
-            color: var(--slate-400);
-            background: transparent;
-        }
-
-        .btn-icon:hover {
-            color: var(--danger);
-            background: var(--slate-50);
-        }
-
         .btn-primary {
-            background: var(--primary-600);
+            background: var(--brand-600);
             color: white;
             box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
         }
 
         .btn-primary:hover {
-            background: var(--primary-700);
+            background: var(--brand-700);
         }
 
         .btn-primary:disabled {
             background: var(--slate-400);
             cursor: not-allowed;
+            box-shadow: none;
         }
 
         .btn-secondary {
             background: white;
-            border-color: var(--border-color);
+            border-color: var(--border-light);
             color: var(--slate-600);
         }
 
         .btn-secondary:hover {
-            border-color: var(--primary-500);
-            color: var(--primary-600);
+            border-color: var(--brand-500);
+            color: var(--brand-600);
         }
 
         .btn-ghost {
@@ -261,76 +253,91 @@
         }
 
         .btn-ghost:hover {
-            background: var(--slate-100);
-            color: var(--slate-700);
+            background: var(--slate-50);
+            color: var(--slate-800);
         }
 
-        /* --- Specific Sections --- */
-
-        /* Help Button Position */
-        .help-trigger {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            z-index: 50;
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            color: var(--slate-400);
+            background: transparent;
+            border-radius: var(--radius-sm);
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        /* Lists (Params & Rules) */
+        .btn-icon:hover {
+            color: var(--danger);
+            background: #fee2e2;
+        }
+
+        /* List Items (Params & Rules) */
         .list-item {
             display: flex;
             align-items: center;
-            gap: 8px;
-            padding: 8px;
-            border: 1px solid var(--border-color);
+            gap: 12px;
+            padding: 10px 12px;
+            border: 1px solid var(--border-light);
             background: #fff;
             border-radius: var(--radius-md);
             margin-bottom: 8px;
-            transition: border-color 0.2s;
+            transition: all 0.2s;
         }
 
         .list-item:hover {
-            border-color: var(--primary-200);
+            border-color: var(--brand-200);
+            box-shadow: var(--shadow-sm);
         }
 
         .list-item input,
         .list-item select {
-            height: 30px;
+            height: 32px;
             font-size: 0.85rem;
             border-color: transparent;
             background: var(--slate-50);
+            padding: 0 8px;
         }
 
         .list-item input:focus,
         .list-item select:focus {
             background: #fff;
-            border-color: var(--primary-500);
+            border-color: var(--brand-500);
         }
 
-        /* Rules Sub-sections */
-        .rule-group {
-            background: var(--slate-50);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 12px;
-            margin-bottom: 12px;
+        /* Rules Group */
+        .rule-section {
+            margin-bottom: 24px;
         }
 
-        .rule-header {
+        .rule-section-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed var(--border-light);
         }
 
         .rule-label {
             font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--slate-600);
+            font-weight: 700;
+            color: var(--slate-500);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
         /* Execution Section */
         .execution-container {
-            height: 260px;
+            height: 280px;
             flex-shrink: 0;
             display: flex;
             flex-direction: column;
@@ -341,22 +348,42 @@
             color: #e2e8f0;
             font-family: var(--font-mono);
             font-size: 0.85rem;
-            padding: 16px;
+            padding: 20px;
             flex: 1;
             overflow-y: auto;
             line-height: 1.6;
             white-space: pre-wrap;
-            border-bottom-left-radius: var(--radius-lg);
-            border-bottom-right-radius: var(--radius-lg);
+            border-radius: 0 0 var(--radius-lg) var(--radius-lg);
         }
 
-        .progress-line {
-            height: 2px;
+        .log-success {
+            color: var(--success);
+        }
+
+        .log-error {
+            color: var(--danger);
+            font-weight: bold;
+        }
+
+        .log-info {
+            color: var(--brand-200);
+        }
+
+        .log-time {
+            color: var(--slate-500);
+            font-size: 0.75rem;
+            margin-right: 8px;
+        }
+
+        .progress-container {
+            height: 4px;
             background: var(--slate-800);
             width: 100%;
+            position: relative;
+            overflow: hidden;
         }
 
-        .progress-fill {
+        .progress-bar {
             height: 100%;
             background: var(--success);
             width: 0%;
@@ -364,8 +391,8 @@
             box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
         }
 
-        /* Toggle Switch */
-        .toggle {
+        /* Toggle */
+        .toggle-label {
             display: flex;
             align-items: center;
             gap: 8px;
@@ -375,68 +402,81 @@
             user-select: none;
         }
 
-        .toggle input {
+        .toggle-input {
             display: none;
         }
 
-        .toggle-track {
-            width: 36px;
-            height: 20px;
+        .toggle-switch {
+            width: 40px;
+            height: 22px;
             background: var(--slate-300);
-            border-radius: 20px;
+            border-radius: 22px;
             position: relative;
             transition: background 0.3s;
         }
 
-        .toggle-thumb {
-            width: 16px;
-            height: 16px;
+        .toggle-knob {
+            width: 18px;
+            height: 18px;
             background: white;
             border-radius: 50%;
             position: absolute;
             top: 2px;
             left: 2px;
-            transition: transform 0.3s;
+            transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
         }
 
-        .toggle input:checked+.toggle-track {
-            background: var(--primary-500);
+        .toggle-input:checked+.toggle-switch {
+            background: var(--brand-600);
         }
 
-        .toggle input:checked+.toggle-track .toggle-thumb {
-            transform: translateX(16px);
+        .toggle-input:checked+.toggle-switch .toggle-knob {
+            transform: translateX(18px);
         }
 
-        /* Empty States */
+        /* Empty State */
         .empty-state {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 32px;
+            padding: 40px;
             color: var(--slate-400);
             text-align: center;
-            border: 2px dashed var(--border-color);
+            border: 2px dashed var(--border-light);
             border-radius: var(--radius-md);
             background: var(--slate-50);
+        }
+
+        .empty-icon {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 12px;
+            stroke-width: 1.5;
+            opacity: 0.6;
+        }
+
+        /* Help Button */
+        .help-float {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 50;
         }
 
         /* Modal */
         .modal-overlay {
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(15, 23, 42, 0.5);
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
             backdrop-filter: blur(4px);
             z-index: 100;
             display: none;
-            opacity: 0;
-            transition: opacity 0.3s;
             align-items: center;
             justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s;
         }
 
         .modal-overlay.active {
@@ -444,7 +484,7 @@
             opacity: 1;
         }
 
-        .modal-box {
+        .modal-container {
             background: white;
             width: 90%;
             max-width: 800px;
@@ -453,49 +493,39 @@
             box-shadow: var(--shadow-lg);
             display: flex;
             flex-direction: column;
-            transform: translateY(20px);
-            transition: transform 0.3s;
+            transform: scale(0.95);
+            transition: transform 0.2s;
         }
 
-        .modal-overlay.active .modal-box {
-            transform: translateY(0);
+        .modal-overlay.active .modal-container {
+            transform: scale(1);
         }
 
-        .modal-content {
+        .modal-body {
             padding: 32px;
             overflow-y: auto;
-            line-height: 1.7;
             color: var(--slate-700);
+            line-height: 1.6;
         }
 
-        .modal-content h3 {
+        .modal-body h3 {
             color: var(--slate-900);
-            margin-top: 24px;
-            font-size: 1.1rem;
-            border-bottom: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-light);
             padding-bottom: 8px;
+            margin-top: 24px;
         }
 
-        .modal-content code {
+        .modal-body code {
             background: var(--slate-100);
             padding: 2px 6px;
             border-radius: 4px;
-            color: var(--primary-600);
+            color: var(--brand-600);
             font-family: var(--font-mono);
             font-size: 0.9em;
         }
 
-        .modal-content ul {
-            padding-left: 20px;
-            color: var(--slate-600);
-        }
-
-        .modal-content li {
-            margin-bottom: 8px;
-        }
-
         /* Toast */
-        .toast-container {
+        .toast-wrapper {
             position: fixed;
             bottom: 24px;
             right: 24px;
@@ -503,20 +533,22 @@
             flex-direction: column;
             gap: 12px;
             z-index: 200;
+            pointer-events: none;
         }
 
         .toast {
             background: white;
-            border-left: 4px solid var(--primary-500);
-            padding: 12px 16px;
-            border-radius: 4px;
+            border-left: 4px solid var(--brand-500);
+            padding: 16px;
+            border-radius: 8px;
             box-shadow: var(--shadow-lg);
             font-size: 0.9rem;
             display: flex;
             align-items: center;
             gap: 12px;
-            animation: slideIn 0.3s ease-out;
-            min-width: 300px;
+            animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            min-width: 320px;
+            pointer-events: auto;
         }
 
         .toast.success {
@@ -527,7 +559,7 @@
             border-color: var(--danger);
         }
 
-        @keyframes slideIn {
+        @keyframes slideInRight {
             from {
                 transform: translateX(100%);
                 opacity: 0;
@@ -538,33 +570,14 @@
                 opacity: 1;
             }
         }
-
-        /* Scrollbars */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: var(--slate-300);
-            border-radius: 4px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: var(--slate-400);
-        }
     </style>
 </head>
 
 <body>
 
-    <div class="help-trigger">
-        <button class="btn btn-secondary" onclick="openHelp()">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <div class="help-float">
+        <button class="btn btn-secondary" onclick="ui.openHelp()">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="10"></circle>
                 <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
                 <line x1="12" y1="17" x2="12.01" y2="17"></line>
@@ -575,37 +588,59 @@
 
     <div class="app-container">
 
-        <!-- Top: Config -->
+        <!-- Config Section -->
         <div class="card" style="flex-shrink: 0;">
             <div class="card-header">
-                <div class="card-title">Configuration (基础配置)</div>
+                <div class="card-title">
+                    <div class="card-title-icon"><svg width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z">
+                            </path>
+                            <path d="M12 6v6l4 2"></path>
+                        </svg></div>
+                    Target Configuration
+                </div>
             </div>
-            <div class="card-body" style="overflow: visible;"> <!-- visible for focus rings -->
-                <div class="form-row">
+            <div class="card-body" style="overflow: visible;">
+                <div class="form-grid">
                     <div class="form-group">
-                        <label>Service 1 URL</label>
-                        <input type="text" id="service1" placeholder="e.g. http://localhost:8080">
+                        <label>Service 1 Base URL</label>
+                        <input type="text" id="service1" placeholder="http://production-api.com">
                     </div>
                     <div class="form-group">
-                        <label>Service 2 URL</label>
-                        <input type="text" id="service2" placeholder="e.g. http://prod.api.com">
+                        <label>Service 2 Base URL</label>
+                        <input type="text" id="service2" placeholder="http://staging-api.com">
                     </div>
                     <div class="form-group">
-                        <label>Route Path</label>
-                        <input type="text" id="route" placeholder="e.g. /api/v1/resource/{id}">
+                        <label>API Route Pattern</label>
+                        <input type="text" id="route" placeholder="/api/v1/resource/{id}">
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Middle: Params & Rules -->
+        <!-- Main Workspace -->
         <div class="grid-main">
 
-            <!-- Parameters -->
+            <!-- Parameters Panel -->
             <div class="card">
                 <div class="card-header">
-                    <div class="card-title">Parameters (参数设置)</div>
-                    <button class="btn btn-sm btn-secondary" onclick="addParam()">
+                    <div class="card-title">
+                        <div class="card-title-icon"><svg width="18" height="18" fill="none" stroke="currentColor"
+                                stroke-width="2" viewBox="0 0 24 24">
+                                <line x1="4" y1="21" x2="4" y2="14"></line>
+                                <line x1="4" y1="10" x2="4" y2="3"></line>
+                                <line x1="12" y1="21" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12" y2="3"></line>
+                                <line x1="20" y1="21" x2="20" y2="16"></line>
+                                <line x1="20" y1="12" x2="20" y2="3"></line>
+                                <line x1="1" y1="14" x2="7" y2="14"></line>
+                                <line x1="9" y1="8" x2="15" y2="8"></line>
+                                <line x1="17" y1="16" x2="23" y2="16"></line>
+                            </svg></div>
+                        Parameters
+                    </div>
+                    <button class="btn btn-sm btn-secondary" onclick="state.addParam()">
                         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
                             viewBox="0 0 24 24">
                             <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -617,441 +652,480 @@
                 <div class="card-body">
                     <div id="params-list"></div>
                     <div id="params-empty" class="empty-state" style="display:none;">
-                        <svg width="48" height="48" stroke="var(--slate-300)" fill="none" viewBox="0 0 24 24"
-                            stroke-width="1.5" style="margin-bottom:12px;">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                            <polyline points="14 2 14 8 20 8"></polyline>
-                            <line x1="12" y1="18" x2="12" y2="12"></line>
-                            <line x1="9" y1="15" x2="15" y2="15"></line>
+                        <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path
+                                d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
+                            </path>
                         </svg>
-                        <p>No parameters defined yet.<br>Click "Add Param" to define test inputs.</p>
+                        <p>No parameters defined.<br>Add parameters to generate test cases.</p>
                     </div>
                 </div>
             </div>
 
-            <!-- Rules -->
+            <!-- Rules Panel -->
             <div class="card">
                 <div class="card-header">
-                    <div class="card-title">Comparison Rules (比对规则)</div>
+                    <div class="card-title">
+                        <div class="card-title-icon"><svg width="18" height="18" fill="none" stroke="currentColor"
+                                stroke-width="2" viewBox="0 0 24 24">
+                                <path
+                                    d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z">
+                                </path>
+                            </svg></div>
+                        Comparison Rules
+                    </div>
                 </div>
                 <div class="card-body">
 
+                    <!-- Global Rules -->
+                    <div class="rule-section">
+                        <div class="rule-section-header">
+                            <span class="rule-label"><svg width="14" height="14" fill="none" stroke="currentColor"
+                                    stroke-width="2" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg> Global Settings</span>
+                        </div>
+                        <div class="list-item">
+                            <div style="flex:1; display:flex; align-items:center; gap:12px;">
+                                <span style="font-size:0.9rem; font-weight:500; color:var(--text-primary);">Max Response
+                                    Time Diff</span>
+                                <div style="flex:1"></div>
+                                <input type="number" id="max-time-diff" value="20"
+                                    style="width:80px; text-align:right;">
+                                <span style="color:var(--text-secondary); font-size:0.9rem;">%</span>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Array Keys -->
-                    <div class="rule-group">
-                        <div class="rule-header">
-                            <span class="rule-label">Array Index Keys (数组对齐)</span>
-                            <button class="btn btn-sm btn-ghost" onclick="addArrayKey()">+ Add</button>
+                    <div class="rule-section">
+                        <div class="rule-section-header">
+                            <span class="rule-label"><svg width="14" height="14" fill="none" stroke="currentColor"
+                                    stroke-width="2" viewBox="0 0 24 24">
+                                    <path
+                                        d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4">
+                                    </path>
+                                </svg> Array Alignment</span>
+                            <button class="btn btn-sm btn-ghost" onclick="state.addArrayKey()">+ Add</button>
                         </div>
                         <div id="array-keys-list"></div>
-                        <div id="array-keys-empty"
-                            style="text-align:center; color:var(--slate-400); font-size:0.8rem; padding:8px;">No
-                            alignment rules</div>
+                        <div id="array-keys-empty" class="empty-state"
+                            style="padding:16px; border-style:dashed; border-width:1px;">
+                            <span style="font-size:0.8rem;">No alignment rules</span>
+                        </div>
                     </div>
 
                     <!-- Thresholds -->
-                    <div class="rule-group">
-                        <div class="rule-header">
-                            <span class="rule-label">Numeric Thresholds (误差阈值)</span>
-                            <button class="btn btn-sm btn-ghost" onclick="addThreshold()">+ Add</button>
+                    <div class="rule-section">
+                        <div class="rule-section-header">
+                            <span class="rule-label"><svg width="14" height="14" fill="none" stroke="currentColor"
+                                    stroke-width="2" viewBox="0 0 24 24">
+                                    <line x1="4" y1="21" x2="4" y2="14"></line>
+                                    <line x1="4" y1="10" x2="4" y2="3"></line>
+                                    <line x1="12" y1="21" x2="12" y2="12"></line>
+                                    <line x1="12" y1="8" x2="12" y2="3"></line>
+                                    <line x1="20" y1="21" x2="20" y2="16"></line>
+                                    <line x1="20" y1="12" x2="20" y2="3"></line>
+                                    <line x1="1" y1="14" x2="7" y2="14"></line>
+                                    <line x1="9" y1="8" x2="15" y2="8"></line>
+                                    <line x1="17" y1="16" x2="23" y2="16"></line>
+                                </svg> Numeric Thresholds</span>
+                            <button class="btn btn-sm btn-ghost" onclick="state.addThreshold()">+ Add</button>
                         </div>
                         <div id="thresholds-list"></div>
-                        <div id="thresholds-empty"
-                            style="text-align:center; color:var(--slate-400); font-size:0.8rem; padding:8px;">No numeric
-                            thresholds</div>
+                        <div id="thresholds-empty" class="empty-state"
+                            style="padding:16px; border-style:dashed; border-width:1px;">
+                            <span style="font-size:0.8rem;">No thresholds</span>
+                        </div>
                     </div>
 
-                    <!-- Ignore Paths -->
-                    <div class="rule-group">
-                        <div class="rule-header">
-                            <span class="rule-label">Ignore Paths (忽略字段)</span>
-                            <button class="btn btn-sm btn-ghost" onclick="addIgnorePath()">+ Add</button>
+                    <!-- Ignore -->
+                    <div class="rule-section">
+                        <div class="rule-section-header">
+                            <span class="rule-label"><svg width="14" height="14" fill="none" stroke="currentColor"
+                                    stroke-width="2" viewBox="0 0 24 24">
+                                    <path
+                                        d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                                    </path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg> Ignore Paths</span>
+                            <button class="btn btn-sm btn-ghost" onclick="state.addIgnorePath()">+ Add</button>
                         </div>
                         <div id="ignore-paths-list"></div>
-                        <div id="ignore-paths-empty"
-                            style="text-align:center; color:var(--slate-400); font-size:0.8rem; padding:8px;">No ignored
-                            fields</div>
+                        <div id="ignore-paths-empty" class="empty-state"
+                            style="padding:16px; border-style:dashed; border-width:1px;">
+                            <span style="font-size:0.8rem;">No ignored paths</span>
+                        </div>
                     </div>
 
                 </div>
             </div>
         </div>
 
-        <!-- Bottom: Execution -->
+        <!-- Execution Panel -->
         <div class="card execution-container">
             <div class="card-header">
-                <div class="card-title">Execution & Report (执行与报告)</div>
-                <div style="display: flex; align-items: center; gap: 16px;">
-                    <label class="toggle" title="Run requests in parallel">
-                        <input type="checkbox" id="concurrent" checked>
-                        <div class="toggle-track">
-                            <div class="toggle-thumb"></div>
+                <div class="card-title">
+                    <div class="card-title-icon"><svg width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" viewBox="0 0 24 24">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                        </svg></div>
+                    Execution & Results
+                </div>
+                <div style="display: flex; align-items: center; gap: 20px;">
+                    <label class="toggle-label" title="Run requests in parallel">
+                        <input type="checkbox" id="concurrent" class="toggle-input" checked>
+                        <div class="toggle-switch">
+                            <div class="toggle-knob"></div>
                         </div>
-                        Concurrent
+                        <span>Concurrent Mode</span>
                     </label>
-                    <button id="run-btn" class="btn btn-primary" onclick="runComparison()">
-                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                    <div style="width:1px; height:24px; background:var(--border-light);"></div>
+                    <button id="run-btn" class="btn btn-primary" onclick="logic.run()">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
                             viewBox="0 0 24 24">
                             <polygon points="5 3 19 12 5 21 5 3"></polygon>
                         </svg>
-                        Run Comparison
+                        Start Comparison
                     </button>
-                    <button id="download-btn" class="btn btn-success" onclick="downloadReport()"
+                    <button id="download-btn" class="btn btn-success" onclick="logic.download()"
                         style="display: none; background: var(--success); color: white; border:none;">
-                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
                             viewBox="0 0 24 24">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                             <polyline points="7 10 12 15 17 10"></polyline>
                             <line x1="12" y1="15" x2="12" y2="3"></line>
                         </svg>
-                        Download JSON
+                        Download Report
                     </button>
                 </div>
             </div>
-            <div class="progress-line">
-                <div id="progress-bar" class="progress-fill"></div>
+            <div class="progress-container">
+                <div id="progress-bar" class="progress-bar"></div>
             </div>
-            <div id="log" class="terminal">Ready to start comparison...</div>
+            <div id="log" class="terminal">
+                <div style="color:var(--slate-500)">System ready. Configure parameters and click Start.</div>
+            </div>
         </div>
     </div>
 
-    <!-- Help Modal -->
+    <!-- Modals & Toasts -->
     <div id="helpModal" class="modal-overlay">
-        <div class="modal-box">
+        <div class="modal-container">
             <div class="card-header">
-                <div class="card-title" style="font-size: 1.1rem;">API Comparison Tool Documentation</div>
-                <button class="btn-icon" onclick="closeHelp()">
+                <div class="card-title">Documentation</div>
+                <button class="btn-icon" onclick="ui.closeHelp()">
                     <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
                     </svg>
                 </button>
             </div>
-            <div class="modal-content">
-                <h3 style="margin-top:0">1. Introduction</h3>
-                <p>This tool automates the comparison of API responses between two services (e.g., Staging vs
-                    Production). It supports combinatorial testing of parameters, intelligent JSON diffing, and
-                    concurrent execution.</p>
+            <div class="modal-body">
+                <h3 style="margin-top:0">Overview</h3>
+                <p>High-performance API consistency verification tool designed for microservices.</p>
 
-                <h3>2. Quick Start</h3>
-                <ol>
-                    <li><strong>Configure Services</strong>: Enter the base URLs for Service 1 and Service 2.</li>
-                    <li><strong>Set Route</strong>: Define the endpoint path (use <code>{placeholder}</code> for dynamic
-                        path segments).</li>
-                    <li><strong>Add Parameters</strong>: Define query or path parameters and their test values (enums).
-                    </li>
-                    <li><strong>Run</strong>: Click "Run Comparison" to execute requests and analyze results.</li>
-                </ol>
-
-                <h3>3. Detailed Features</h3>
-
-                <h4>Parameter Sources</h4>
+                <h3>Global Rules</h3>
                 <ul>
-                    <li><strong>Manual</strong>: Directly input comma-separated values (e.g.,
-                        <code>active, inactive</code>).
-                    </li>
-                    <li><strong>Remote</strong>: Fetch test values from an external API. Configure the argument (e.g.,
-                        <code>marketId=1</code>) to pull dynamic IDs.
-                    </li>
+                    <li><strong>Max Response Time Diff</strong>: Fails comparison if the percentage difference in
+                        response time between Service 1 and Service 2 exceeds this value.</li>
                 </ul>
 
-                <h4>Comparison Rules</h4>
+                <h3>Advanced Matching</h3>
                 <ul>
-                    <li><strong>Array Alignment</strong>: If arrays return in random order, specify a <code>Key</code>
-                        (like <code>id</code>) for a given <code>Path</code> (like <code>data.users</code>) to align
-                        items before comparison.</li>
-                    <li><strong>Thresholds</strong>: Allow small floating-point differences for specific fields.</li>
-                    <li><strong>Ignore Paths</strong>: Exclude fields like timestamps or trace IDs from the diff.</li>
+                    <li><strong>Array Alignment</strong>: Use <code>Key</code> (e.g., <code>id</code>) to match items in
+                        unordered arrays at <code>Path</code>.</li>
+                    <li><strong>Thresholds</strong>: Allow numeric tolerance (e.g., <code>0.001</code>) for floating
+                        point fields.</li>
+                    <li><strong>Wildcards</strong>: Use <code>*</code> in Ignore Paths (e.g.,
+                        <code>data.items.*.ts</code>).
+                    </li>
                 </ul>
             </div>
         </div>
     </div>
 
-    <!-- Toast Container -->
-    <div id="toast-container" class="toast-container"></div>
+    <div id="toast-container" class="toast-wrapper"></div>
 
     <script>
-        // State
-        let params = [];
-        let arrayKeys = [];
-        let thresholds = [];
-        let ignorePaths = [];
-        let currentReportId = null;
+        // --- State Management ---
+        const state = {
+            params: [],
+            arrayKeys: [],
+            thresholds: [],
+            ignorePaths: [],
+            currentReportId: null,
 
-        // --- UI Helpers ---
-        function showToast(msg, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            toast.className = `toast ${type}`;
-            toast.innerHTML = `
-                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    ${type === 'success' ? '<polyline points="20 6 9 17 4 12"></polyline>' :
-                    type === 'error' ? '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>' :
-                        '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>'}
-                </svg>
-                <span>${msg}</span>
-            `;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateX(100%)';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
+            // Operations
+            addParam: () => { state.params.push({ name: "", type: "query", source: "manual", enums: "", remote_arg: "" }); ui.renderParams(); },
+            removeParam: (i) => { state.params.splice(i, 1); ui.renderParams(); },
+            updateParam: (i, field, val) => { state.params[i][field] = val; },
 
-        function createInput(value, placeholder, onChange, style = "") {
-            const input = document.createElement('input');
-            input.type = 'text';
-            input.value = value || "";
-            input.placeholder = placeholder;
-            input.onchange = (e) => onChange(e.target.value);
-            if (style) input.style = style;
-            return input;
-        }
+            addArrayKey: () => { state.arrayKeys.push({ path: "", key: "" }); ui.renderRules(); },
+            addThreshold: () => { state.thresholds.push({ path: "", val: "0.01" }); ui.renderRules(); },
+            addIgnorePath: () => { state.ignorePaths.push(""); ui.renderRules(); },
 
-        // --- Render Functions ---
-        function renderParams() {
-            const container = document.getElementById('params-list');
-            const emptyState = document.getElementById('params-empty');
-            container.innerHTML = '';
-
-            if (params.length === 0) {
-                emptyState.style.display = 'flex';
-                return;
+            removeRule: (type, i) => {
+                if (type === 'array') state.arrayKeys.splice(i, 1);
+                if (type === 'threshold') state.thresholds.splice(i, 1);
+                if (type === 'ignore') state.ignorePaths.splice(i, 1);
+                ui.renderRules();
             }
-            emptyState.style.display = 'none';
+        };
 
-            params.forEach((p, i) => {
-                const row = document.createElement('div');
-                row.className = 'list-item';
-
-                const isManual = p.source !== 'remote';
-
-                // Grid layout for the row content
-                row.innerHTML = `
-                    <div style="flex: 2;">
-                        <input type="text" placeholder="Parameter Name" value="${p.name}" onchange="updateParam(${i}, 'name', this.value)" title="Parameter Name">
-                    </div>
-                    <div style="flex: 1;">
-                        <select onchange="updateParam(${i}, 'type', this.value)" title="Parameter Type">
-                            <option value="query" ${p.type === 'query' ? 'selected' : ''}>Query</option>
-                            <option value="path" ${p.type === 'path' ? 'selected' : ''}>Path</option>
-                        </select>
-                    </div>
-                    <div style="flex: 1;">
-                        <select onchange="updateParam(${i}, 'source', this.value); renderParams();" title="Value Source">
-                            <option value="manual" ${p.source === 'manual' ? 'selected' : ''}>Manual</option>
-                            <option value="remote" ${p.source === 'remote' ? 'selected' : ''}>Remote</option>
-                        </select>
-                    </div>
-                    <div style="flex: 3;">
-                        ${isManual ?
-                        `<input type="text" placeholder="Values (e.g. 1, 2, 3)" value="${p.enums}" onchange="updateParam(${i}, 'enums', this.value)" title="Comma-separated values">` :
-                        `<input type="text" placeholder="Arg (e.g. id=1)" value="${p.remote_arg}" onchange="updateParam(${i}, 'remote_arg', this.value)" title="Remote Argument">`
-                    }
-                    </div>
-                    <button onclick="removeParam(${i})" class="btn-icon" title="Remove Parameter">
-                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                    </button>
+        // --- UI Logic ---
+        const ui = {
+            showToast: (msg, type = 'info') => {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.innerHTML = `
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        ${type === 'success' ? '<polyline points="20 6 9 17 4 12"></polyline>' :
+                        type === 'error' ? '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>' :
+                            '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>'}
+                    </svg>
+                    <span>${msg}</span>
                 `;
-                container.appendChild(row);
-            });
-        }
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.transform = 'translateX(100%)';
+                    toast.style.opacity = '0';
+                    setTimeout(() => toast.remove(), 300);
+                }, 4000);
+            },
 
-        function renderRules() {
-            // Helper to render simple list
-            const renderList = (data, containerId, emptyId, createFields) => {
-                const container = document.getElementById(containerId);
-                const empty = document.getElementById(emptyId);
+            openHelp: () => {
+                const el = document.getElementById('helpModal');
+                el.classList.add('active');
+            },
+
+            closeHelp: () => {
+                document.getElementById('helpModal').classList.remove('active');
+            },
+
+            renderParams: () => {
+                const container = document.getElementById('params-list');
+                const empty = document.getElementById('params-empty');
                 container.innerHTML = '';
-                if (data.length === 0) {
-                    empty.style.display = 'block';
-                } else {
-                    empty.style.display = 'none';
-                    data.forEach((item, i) => {
-                        const row = document.createElement('div');
-                        row.className = 'list-item';
-                        row.style.marginBottom = '4px';
-                        row.style.padding = '4px 8px';
 
-                        const fieldsContainer = document.createElement('div');
-                        fieldsContainer.style = "flex: 1; display: flex; gap: 8px;";
-                        createFields(item, i, fieldsContainer);
-
-                        const delBtn = document.createElement('button');
-                        delBtn.className = 'btn-icon';
-                        delBtn.innerHTML = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
-                        delBtn.onclick = () => {
-                            if (containerId === 'array-keys-list') arrayKeys.splice(i, 1);
-                            if (containerId === 'thresholds-list') thresholds.splice(i, 1);
-                            if (containerId === 'ignore-paths-list') ignorePaths.splice(i, 1);
-                            renderRules();
-                        };
-
-                        row.appendChild(fieldsContainer);
-                        row.appendChild(delBtn);
-                        container.appendChild(row);
-                    });
+                if (state.params.length === 0) {
+                    empty.style.display = 'flex';
+                    return;
                 }
-            };
+                empty.style.display = 'none';
 
-            renderList(arrayKeys, 'array-keys-list', 'array-keys-empty', (item, i, el) => {
-                el.innerHTML = `
-                    <input type="text" placeholder="Path (e.g. data.list)" value="${item.path}" onchange="arrayKeys[${i}].path = this.value" style="flex:2">
-                    <input type="text" placeholder="Key (e.g. id)" value="${item.key}" onchange="arrayKeys[${i}].key = this.value" style="flex:1">
-                `;
-            });
+                state.params.forEach((p, i) => {
+                    const row = document.createElement('div');
+                    row.className = 'list-item';
+                    const isManual = p.source !== 'remote';
 
-            renderList(thresholds, 'thresholds-list', 'thresholds-empty', (item, i, el) => {
-                el.innerHTML = `
-                    <input type="text" placeholder="Path (e.g. amount)" value="${item.path}" onchange="thresholds[${i}].path = this.value" style="flex:2">
-                    <input type="number" step="0.0001" placeholder="Tol" value="${item.val}" onchange="thresholds[${i}].val = this.value" style="flex:1">
-                `;
-            });
+                    row.innerHTML = `
+                        <div style="flex: 2;">
+                            <input type="text" placeholder="Parameter Name" value="${p.name}" onchange="state.updateParam(${i}, 'name', this.value)">
+                        </div>
+                        <div style="flex: 1;">
+                            <select onchange="state.updateParam(${i}, 'type', this.value)">
+                                <option value="query" ${p.type === 'query' ? 'selected' : ''}>Query</option>
+                                <option value="path" ${p.type === 'path' ? 'selected' : ''}>Path</option>
+                            </select>
+                        </div>
+                        <div style="flex: 1;">
+                            <select onchange="state.updateParam(${i}, 'source', this.value); ui.renderParams();">
+                                <option value="manual" ${p.source === 'manual' ? 'selected' : ''}>Manual</option>
+                                <option value="remote" ${p.source === 'remote' ? 'selected' : ''}>Remote</option>
+                            </select>
+                        </div>
+                        <div style="flex: 3;">
+                            ${isManual ?
+                            `<input type="text" placeholder="Values (e.g. 1, 2, 3)" value="${p.enums}" onchange="state.updateParam(${i}, 'enums', this.value)">` :
+                            `<input type="text" placeholder="Arg (e.g. id=1)" value="${p.remote_arg}" onchange="state.updateParam(${i}, 'remote_arg', this.value)">`
+                        }
+                        </div>
+                        <button onclick="state.removeParam(${i})" class="btn-icon" title="Remove">
+                            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    `;
+                    container.appendChild(row);
+                });
+            },
 
-            renderList(ignorePaths, 'ignore-paths-list', 'ignore-paths-empty', (val, i, el) => {
-                el.innerHTML = `
-                    <input type="text" placeholder="Path to ignore" value="${val}" onchange="ignorePaths[${i}] = this.value" style="width:100%">
-                `;
-            });
-        }
+            renderRules: () => {
+                const renderList = (data, listId, emptyId, type, fieldsFn) => {
+                    const list = document.getElementById(listId);
+                    const empty = document.getElementById(emptyId);
+                    list.innerHTML = '';
+                    if (data.length === 0) {
+                        empty.style.display = 'flex';
+                    } else {
+                        empty.style.display = 'none';
+                        data.forEach((item, i) => {
+                            const row = document.createElement('div');
+                            row.className = 'list-item';
+                            const fields = document.createElement('div');
+                            fields.style = "flex: 1; display: flex; gap: 12px;";
+                            fieldsFn(item, i, fields);
 
-        // --- Data Operations ---
-        function updateParam(index, field, value) { params[index][field] = value; }
-        function addParam() { params.push({ name: "", type: "query", source: "manual", enums: "", remote_arg: "" }); renderParams(); }
-        function removeParam(index) { params.splice(index, 1); renderParams(); }
+                            const delBtn = document.createElement('button');
+                            delBtn.className = 'btn-icon';
+                            delBtn.innerHTML = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+                            delBtn.onclick = () => state.removeRule(type, i);
 
-        function addArrayKey() { arrayKeys.push({ path: "", key: "" }); renderRules(); }
-        function addThreshold() { thresholds.push({ path: "", val: "0.01" }); renderRules(); }
-        function addIgnorePath() { ignorePaths.push(""); renderRules(); }
+                            row.appendChild(fields);
+                            row.appendChild(delBtn);
+                            list.appendChild(row);
+                        });
+                    }
+                };
 
-        // --- Execution Logic ---
-        async function runComparison() {
-            const s1 = document.getElementById('service1').value;
-            const s2 = document.getElementById('service2').value;
-            const route = document.getElementById('route').value;
-            const concurrent = document.getElementById('concurrent').checked;
-
-            if (!s1 || !s2 || !route) {
-                showToast("Please complete the Configuration section", "error");
-                return;
-            }
-
-            // Build Config
-            let rules = { array_keys: {}, thresholds: {}, ignore_paths: [] };
-            arrayKeys.forEach(item => { if (item.path && item.key) rules.array_keys[item.path] = item.key; });
-            thresholds.forEach(item => { if (item.path && item.val) rules.thresholds[item.path] = parseFloat(item.val); });
-            ignorePaths.forEach(val => { if (val) rules.ignore_paths.push(val); });
-
-            const config = {
-                services: [s1, s2],
-                route: route,
-                concurrent: concurrent,
-                params: params.map(p => ({
-                    name: p.name,
-                    type: p.type,
-                    source: p.source || "manual",
-                    enums: p.source === 'remote' ? [] : p.enums.split(',').map(s => s.trim()).filter(s => s),
-                    remote_arg: p.source === 'remote' ? p.remote_arg : ""
-                })),
-                rules: rules
-            };
-
-            // UI State: Running
-            const btn = document.getElementById('run-btn');
-            btn.disabled = true;
-            btn.innerHTML = `<svg class="animate-spin" width="14" height="14" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" stroke-opacity="0.25"></circle><path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> Running...`;
-
-            document.getElementById('download-btn').style.display = 'none';
-            currentReportId = null;
-            const log = document.getElementById('log');
-            log.innerHTML = "<span style='color: #64748b'>Initialized... waiting for stream.</span>\n";
-            document.getElementById('progress-bar').style.width = "0%";
-
-            try {
-                const response = await fetch('/api/run', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(config)
+                renderList(state.arrayKeys, 'array-keys-list', 'array-keys-empty', 'array', (item, i, el) => {
+                    el.innerHTML = `
+                        <input type="text" placeholder="Path (e.g. data.list)" value="${item.path}" onchange="state.arrayKeys[${i}].path = this.value" style="flex:2">
+                        <input type="text" placeholder="Key (e.g. id)" value="${item.key}" onchange="state.arrayKeys[${i}].key = this.value" style="flex:1">
+                    `;
                 });
 
-                const reader = response.body.getReader();
-                const decoder = new TextDecoder();
+                renderList(state.thresholds, 'thresholds-list', 'thresholds-empty', 'threshold', (item, i, el) => {
+                    el.innerHTML = `
+                        <input type="text" placeholder="Path (e.g. amount)" value="${item.path}" onchange="state.thresholds[${i}].path = this.value" style="flex:2">
+                        <input type="number" step="0.0001" placeholder="Tol" value="${item.val}" onchange="state.thresholds[${i}].val = this.value" style="flex:1">
+                    `;
+                });
 
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-                    const chunk = decoder.decode(value);
-                    const lines = chunk.split('\n\n');
-                    for (const line of lines) {
-                        if (line.startsWith('data: ')) {
-                            try { handleMessage(JSON.parse(line.substring(6))); } catch (e) { console.error(e); }
+                renderList(state.ignorePaths, 'ignore-paths-list', 'ignore-paths-empty', 'ignore', (val, i, el) => {
+                    el.innerHTML = `<input type="text" placeholder="Path to ignore" value="${val}" onchange="state.ignorePaths[${i}] = this.value" style="width:100%">`;
+                });
+            }
+        };
+
+        // --- Business Logic ---
+        const logic = {
+            run: async () => {
+                const s1 = document.getElementById('service1').value;
+                const s2 = document.getElementById('service2').value;
+                const route = document.getElementById('route').value;
+                const concurrent = document.getElementById('concurrent').checked;
+                const maxTimeDiff = parseFloat(document.getElementById('max-time-diff').value) || 0;
+
+                if (!s1 || !s2 || !route) {
+                    ui.showToast("Please verify service URLs and Route", "error");
+                    return;
+                }
+
+                // Prepare Config
+                const config = {
+                    services: [s1, s2],
+                    route: route,
+                    concurrent: concurrent,
+                    params: state.params.map(p => ({
+                        name: p.name,
+                        type: p.type,
+                        source: p.source,
+                        enums: p.source === 'remote' ? [] : p.enums.split(',').map(s => s.trim()).filter(Boolean),
+                        remote_arg: p.remote_arg
+                    })),
+                    rules: {
+                        array_keys: state.arrayKeys.reduce((acc, curr) => ({ ...acc, [curr.path]: curr.key }), {}),
+                        thresholds: state.thresholds.reduce((acc, curr) => ({ ...acc, [curr.path]: parseFloat(curr.val) }), {}),
+                        ignore_paths: state.ignorePaths.filter(Boolean),
+                        max_time_diff_percent: maxTimeDiff
+                    }
+                };
+
+                // UI Reset
+                const btn = document.getElementById('run-btn');
+                btn.disabled = true;
+                btn.innerHTML = `<svg class="animate-spin" width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" stroke-opacity="0.25"></circle><path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> Running...`;
+                document.getElementById('download-btn').style.display = 'none';
+                const log = document.getElementById('log');
+                log.innerHTML = `<div class="log-info">[${new Date().toLocaleTimeString()}] System initialized. Connecting...</div>`;
+                document.getElementById('progress-bar').style.width = "0%";
+
+                try {
+                    const response = await fetch('/api/run', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(config)
+                    });
+
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        const chunk = decoder.decode(value);
+                        const lines = chunk.split('\n\n');
+                        for (const line of lines) {
+                            if (line.startsWith('data: ')) {
+                                try {
+                                    logic.handleMessage(JSON.parse(line.substring(6)));
+                                } catch (e) { console.error(e); }
+                            }
                         }
                     }
+                } catch (e) {
+                    log.innerHTML += `<div class="log-error">Connection Failed: ${e.message}</div>`;
+                    ui.showToast("Network Error", "error");
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Start Comparison`;
                 }
-            } catch (e) {
-                log.innerHTML += `<span style="color:var(--danger)">Connection Error: ${e.message}</span>\n`;
-                showToast("Connection failed", "error");
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Run Comparison`;
-            }
-        }
+            },
 
-        function handleMessage(msg) {
-            const log = document.getElementById('log');
-            const pb = document.getElementById('progress-bar');
+            handleMessage: (msg) => {
+                const log = document.getElementById('log');
+                const pb = document.getElementById('progress-bar');
+                const time = new Date().toLocaleTimeString();
 
-            if (msg.type === 'log') {
-                log.innerHTML += `<div>${msg.message}</div>`;
-                log.scrollTop = log.scrollHeight;
-            } else if (msg.type === 'progress') {
-                pb.style.width = msg.value + "%";
-            } else if (msg.type === 'result') {
-                log.innerHTML += `<div style="color:var(--success); margin-top:8px; font-weight:bold;">${msg.message}</div>`;
-                if (msg.report_id) {
-                    currentReportId = msg.report_id;
-                    document.getElementById('download-btn').style.display = 'inline-flex';
-                    showToast("Comparison completed successfully", "success");
-                } else {
-                    showToast(msg.message, "info");
+                if (msg.type === 'log') {
+                    // Highlight keywords
+                    let text = msg.message
+                        .replace(/\[FAIL\]/g, '<span class="log-error">[FAIL]</span>')
+                        .replace(/Time Mismatch/g, '<span class="log-warning">Time Mismatch</span>');
+
+                    log.innerHTML += `<div><span class="log-time">${time}</span> ${text}</div>`;
+                    log.scrollTop = log.scrollHeight;
                 }
-            } else if (msg.type === 'error') {
-                log.innerHTML += `<div style="color:var(--danger); font-weight:bold;">ERROR: ${msg.message}</div>`;
-                showToast(msg.message, "error");
+                else if (msg.type === 'progress') {
+                    pb.style.width = msg.value + "%";
+                }
+                else if (msg.type === 'result') {
+                    log.innerHTML += `<div style="margin-top:12px; font-weight:bold; color:var(--success); border-top:1px dashed var(--slate-700); padding-top:8px;">> ${msg.message}</div>`;
+                    if (msg.report_id) {
+                        state.currentReportId = msg.report_id;
+                        document.getElementById('download-btn').style.display = 'inline-flex';
+                        ui.showToast("Analysis Complete", "success");
+                    } else {
+                        ui.showToast("Analysis Complete (No Diff)", "info");
+                    }
+                }
+                else if (msg.type === 'error') {
+                    log.innerHTML += `<div class="log-error">> ERROR: ${msg.message}</div>`;
+                    ui.showToast(msg.message, "error");
+                }
+            },
+
+            download: () => {
+                if (state.currentReportId) window.location.href = '/api/download?id=' + state.currentReportId;
             }
-        }
+        };
 
-        function downloadReport() {
-            if (!currentReportId) return;
-            window.location.href = '/api/download?id=' + currentReportId;
-        }
-
-        // --- Modal Logic ---
-        function openHelp() {
-            const el = document.getElementById('helpModal');
-            el.classList.add('active');
-            el.style.display = 'flex';
-        }
-        function closeHelp() {
-            const el = document.getElementById('helpModal');
-            el.classList.remove('active');
-            setTimeout(() => { if (!el.classList.contains('active')) el.style.display = 'none'; }, 300);
-        }
-        window.onclick = function (event) {
-            if (event.target == document.getElementById('helpModal')) closeHelp();
-        }
-
-        // Style for spinner
+        // --- Init ---
+        // Animation style
         const style = document.createElement('style');
-        style.innerHTML = `
-            @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-            .animate-spin { animation: spin 1s linear infinite; }
-        `;
+        style.innerHTML = `@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } .animate-spin { animation: spin 1s linear infinite; }`;
         document.head.appendChild(style);
 
-        // Init
-        renderParams();
-        renderRules();
+        // Click outside modal
+        window.onclick = (e) => {
+            if (e.target.id === 'helpModal') ui.closeHelp();
+        };
+
+        // Render initial state
+        ui.renderParams();
+        ui.renderRules();
 
     </script>
 </body>
