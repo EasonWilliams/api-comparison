@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"net/url"
 	"runtime"
 	"strings"
 	"sync"
@@ -23,6 +24,12 @@ const (
 	progressInterval  = 50 // ms, minimum interval between progress updates
 	maxBodySizeReport = 5000
 )
+
+var logMessagePool = sync.Pool{
+	New: func() interface{} {
+		return &LogMessage{}
+	},
+}
 
 type Server struct {
 	store   *ReportStore
@@ -96,39 +103,47 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 		<-doneCh
 	}()
 
-	// Safe send helper
-	send := func(msg LogMessage) {
+	// Helper for pooling
+	sendPooled := func(typ, message string, value float64, reportID string) {
+		msg := logMessagePool.Get().(*LogMessage)
+		msg.Type = typ
+		msg.Message = message
+		msg.Value = value
+		msg.ReportID = reportID
+
 		// Ensure critical messages are delivered
 		if msg.Type == "result" || msg.Type == "error" {
 			select {
-			case msgCh <- msg:
+			case msgCh <- *msg:
 			case <-r.Context().Done():
 				// If client disconnected, we can't send anyway
 			}
+			logMessagePool.Put(msg)
 			return
 		}
 
 		// Drop non-critical messages if buffer is full
 		select {
-		case msgCh <- msg:
+		case msgCh <- *msg:
 		case <-time.After(50 * time.Millisecond):
 			// Drop message to avoid blocking workers
 		}
+		logMessagePool.Put(msg)
 	}
 
 	// 3. Resolve Remote Enums
-	send(LogMessage{Type: "log", Message: "Preprocessing parameters..."})
-	if err := s.resolveRemoteEnums(&config, send); err != nil {
-		send(LogMessage{Type: "error", Message: err.Error()})
+	sendPooled("log", "Preprocessing parameters...", 0, "")
+	if err := s.resolveRemoteEnums(&config, sendPooled); err != nil {
+		sendPooled("error", err.Error(), 0, "")
 		return
 	}
 
 	// 4. Prepare Work
 	total := engine.CountPermutations(config.Params)
-	send(LogMessage{Type: "log", Message: fmt.Sprintf("Total combinations: %d", total)})
+	sendPooled("log", fmt.Sprintf("Total combinations: %d", total), 0, "")
 
 	if total == 0 {
-		send(LogMessage{Type: "result", Message: "No permutations generated. Check parameters."})
+		sendPooled("result", "No permutations generated. Check parameters.", 0, "")
 		return
 	}
 
@@ -144,7 +159,7 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 	defer s.cancelFuncs.Delete("latest")
 	defer cancel()
 
-	s.runPipeline(ctx, config, total, send)
+	s.runPipeline(ctx, config, total, sendPooled)
 }
 
 func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
@@ -165,23 +180,23 @@ func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte(`{"status":"no active tasks"}`))
 }
 
-func (s *Server) resolveRemoteEnums(config *model.Config, send func(LogMessage)) error {
+func (s *Server) resolveRemoteEnums(config *model.Config, send func(typ, message string, value float64, reportID string)) error {
 	for i := range config.Params {
 		p := &config.Params[i]
 		if p.Source == "remote" && p.RemoteArg != "" {
-			send(LogMessage{Type: "log", Message: fmt.Sprintf("Fetching remote enums for %s (marketId=%s)...", p.Name, p.RemoteArg)})
+			send("log", fmt.Sprintf("Fetching remote enums for %s (marketId=%s)...", p.Name, p.RemoteArg), 0, "")
 			enums, err := client.FetchRemoteEnums(p.RemoteArg)
 			if err != nil {
 				return fmt.Errorf("remote fetch failed for %s: %w", p.Name, err)
 			}
 			p.Enums = enums
-			send(LogMessage{Type: "log", Message: fmt.Sprintf("Fetched %d enums for %s", len(enums), p.Name)})
+			send("log", fmt.Sprintf("Fetched %d enums for %s", len(enums), p.Name), 0, "")
 		}
 	}
 	return nil
 }
 
-func (s *Server) runPipeline(ctx context.Context, config model.Config, total int64, send func(LogMessage)) {
+func (s *Server) runPipeline(ctx context.Context, config model.Config, total int64, send func(typ, message string, value float64, reportID string)) {
 	var (
 		processed   int64
 		failedCount int64
@@ -200,7 +215,18 @@ func (s *Server) runPipeline(ctx context.Context, config model.Config, total int
 			workerCount = int(total)
 		}
 	}
-	send(LogMessage{Type: "log", Message: fmt.Sprintf("Starting execution with %d workers...", workerCount)})
+	send("log", fmt.Sprintf("Starting execution with %d workers...", workerCount), 0, "")
+
+	// Pre-parse URLs to avoid repeated parsing
+	baseURLs := make([]*url.URL, len(config.Services))
+	for i, s := range config.Services {
+		u, err := url.Parse(s)
+		if err != nil {
+			send("error", fmt.Sprintf("Invalid URL %s: %v", s, err), 0, "")
+			return
+		}
+		baseURLs[i] = u
+	}
 
 	// Stream Generator
 	jobs := engine.PermutationGenerator(ctx, config.Params)
@@ -216,18 +242,27 @@ func (s *Server) runPipeline(ctx context.Context, config model.Config, total int
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			// Panic recovery for worker
+			defer func() {
+				if r := recover(); r != nil {
+					send("error", fmt.Sprintf("Worker panic: %v", r), 0, "")
+				}
+			}()
+
 			for p := range jobs {
 				if ctx.Err() != nil {
+					engine.RecycleMap(p) // Clean up on cancel
 					return
 				}
 
-				s.processJob(ctx, config, p, &failedCount, &diffs, &mu, send)
+				s.processJob(ctx, config, baseURLs, p, &failedCount, &diffs, &mu, send)
+				engine.RecycleMap(p)
 
 				// Progress
 				curr := atomic.AddInt64(&processed, 1)
 				if curr%progressStep == 0 || curr == total {
 					progress := float64(curr) / float64(total) * 100
-					send(LogMessage{Type: "progress", Value: progress})
+					send("progress", "", progress, "")
 				}
 			}
 		}()
@@ -265,33 +300,29 @@ func (s *Server) runPipeline(ctx context.Context, config model.Config, total int
 			s.store.Save(reportID, result) // Resave with updated stats
 		}
 
-		send(LogMessage{
-			Type:     "result",
-			Message:  msg,
-			ReportID: reportID,
-		})
+		send("result", msg, 0, reportID)
 	} else {
-		send(LogMessage{Type: "result", Message: "Done! No differences found."})
+		send("result", "Done! No differences found.", 0, "")
 	}
 }
 
-func (s *Server) processJob(ctx context.Context, config model.Config, p map[string]string, failedCount *int64, diffs *[]model.DiffDetail, mu *sync.Mutex, send func(LogMessage)) {
-	responses := s.fetcher.FetchAll(ctx, config.Services, config.Route, p, config.Params)
+func (s *Server) processJob(ctx context.Context, config model.Config, baseURLs []*url.URL, p map[string]string, failedCount *int64, diffs *[]model.DiffDetail, mu *sync.Mutex, send func(typ, message string, value float64, reportID string)) {
+	responses := s.fetcher.FetchAll(ctx, baseURLs, config.Route, p, config.Params)
 	timestamp := time.Now().Format("2006-01-02 15:04:05")
 
 	var (
 		errs      []string
 		bodies    [][]byte
-		urlMap    = make(map[string]string)
-		durMap    = make(map[string]string)
+		urls      []string
+		durs      []string
 		durations []time.Duration
 	)
 
 	// Collect data
-	for _, srv := range config.Services {
-		resp := responses[srv]
-		urlMap[srv] = resp.URL
-		durMap[srv] = fmt.Sprintf("%dms", resp.Duration.Milliseconds())
+	for i, srv := range config.Services {
+		resp := responses[i]
+		urls = append(urls, resp.URL)
+		durs = append(durs, fmt.Sprintf("%dms", resp.Duration.Milliseconds()))
 		durations = append(durations, resp.Duration)
 
 		if resp.Error != nil {
@@ -304,29 +335,29 @@ func (s *Server) processJob(ctx context.Context, config model.Config, p map[stri
 	// 1. Check Fetch Errors
 	if len(errs) > 0 {
 		atomic.AddInt64(failedCount, 1)
-		respMap := make(map[string]string)
-		for _, srv := range config.Services {
-			resp := responses[srv]
+		respSlice := make([]string, 0, len(config.Services))
+		for i := range config.Services {
+			resp := responses[i]
 			if resp.Error != nil {
-				respMap[srv] = fmt.Sprintf("ERROR: %v", resp.Error)
+				respSlice = append(respSlice, fmt.Sprintf("ERROR: %v", resp.Error))
 			} else if len(resp.Body) > maxBodySizeReport {
-				respMap[srv] = string(resp.Body[:maxBodySizeReport]) + "... (truncated)"
+				respSlice = append(respSlice, string(resp.Body[:maxBodySizeReport])+"... (truncated)")
 			} else {
-				respMap[srv] = string(resp.Body)
+				respSlice = append(respSlice, string(resp.Body))
 			}
 		}
 		s.appendDiff(mu, diffs, model.DiffDetail{
 			Timestamp: timestamp,
-			Params:    p,
-			URLs:      urlMap,
-			Responses: respMap,
-			Durations: durMap,
+			Params:    cloneParams(p),
+			URLs:      urls,
+			Responses: respSlice,
+			Durations: durs,
 			Details: []model.DiffItem{{
 				Path:    "",
 				Message: fmt.Sprintf("Fetch errors: %s", strings.Join(errs, "; ")),
 			}},
 		})
-		send(LogMessage{Type: "log", Message: fmt.Sprintf("[FAIL] Fetch Error: %v", p)})
+		send("log", fmt.Sprintf("[FAIL] Fetch Error: %v", p), 0, "")
 		return
 	}
 
@@ -374,24 +405,24 @@ func (s *Server) processJob(ctx context.Context, config model.Config, p map[stri
 	if len(allDiffs) > 0 {
 		atomic.AddInt64(failedCount, 1)
 
-		respMap := make(map[string]string)
-		for _, srv := range config.Services {
-			resp := responses[srv]
+		respSlice := make([]string, 0, len(config.Services))
+		for i := range config.Services {
+			resp := responses[i]
 			if resp.Error != nil {
-				respMap[srv] = fmt.Sprintf("ERROR: %v", resp.Error)
+				respSlice = append(respSlice, fmt.Sprintf("ERROR: %v", resp.Error))
 			} else if len(resp.Body) > maxBodySizeReport {
-				respMap[srv] = string(resp.Body[:maxBodySizeReport]) + "... (truncated)"
+				respSlice = append(respSlice, string(resp.Body[:maxBodySizeReport])+"... (truncated)")
 			} else {
-				respMap[srv] = string(resp.Body)
+				respSlice = append(respSlice, string(resp.Body))
 			}
 		}
 
 		s.appendDiff(mu, diffs, model.DiffDetail{
 			Timestamp: timestamp,
-			Params:    p,
-			URLs:      urlMap,
-			Responses: respMap,
-			Durations: durMap,
+			Params:    cloneParams(p),
+			URLs:      urls,
+			Responses: respSlice,
+			Durations: durs,
 			Details:   allDiffs,
 		})
 
@@ -411,8 +442,16 @@ func (s *Server) processJob(ctx context.Context, config model.Config, p map[stri
 		}
 
 		logMsg := fmt.Sprintf("[FAIL] %s | %s", strings.Join(paramStr, ", "), strings.Join(reasons, ", "))
-		send(LogMessage{Type: "log", Message: logMsg})
+		send("log", logMsg, 0, "")
 	}
+}
+
+func cloneParams(p map[string]string) map[string]string {
+	c := make(map[string]string, len(p))
+	for k, v := range p {
+		c[k] = v
+	}
+	return c
 }
 
 func (s *Server) appendDiff(mu *sync.Mutex, diffs *[]model.DiffDetail, detail model.DiffDetail) {

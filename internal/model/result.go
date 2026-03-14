@@ -13,9 +13,9 @@ type ComparisonResult struct {
 type DiffDetail struct {
 	Timestamp string            `json:"timestamp"` // Time when this comparison occurred
 	Params    map[string]string `json:"params"`    // Parameters used for this request
-	URLs      map[string]string `json:"urls"`      // Service Base URL -> Full Request URL
-	Responses map[string]string `json:"responses"` // URL -> Response Body (truncated if too long)
-	Durations map[string]string `json:"durations"` // URL -> Duration (e.g., "150ms")
+	URLs      []string          `json:"urls"`      // List of Full Request URLs (Order matches config.Services)
+	Responses []string          `json:"responses"` // List of Response Bodies (Order matches config.Services)
+	Durations []string          `json:"durations"` // List of Durations (Order matches config.Services)
 	Details   []DiffItem        `json:"details"`   // List of specific field differences
 }
 

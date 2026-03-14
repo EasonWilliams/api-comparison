@@ -1084,12 +1084,19 @@
                             </svg></span>
                         Diff Rules
                     </h2>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <label class="form-label" style="margin:0;">Time Diff Tolerance</label>
-                        <div class="input-suffix" style="width: 80px;">
-                            <input type="number" id="max-time-diff" class="form-input"
-                                style="height: 32px; padding: 0 10px;" value="20">
-                            <span>%</span>
+                    <div style="display: flex; align-items: center; gap: 16px;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <label class="form-label" style="margin:0;">Global Num Diff</label>
+                            <input type="number" id="global-threshold" class="form-input"
+                                style="height: 32px; width: 80px; padding: 0 10px;" placeholder="0.00" step="0.001">
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <label class="form-label" style="margin:0;">Time Diff Tolerance</label>
+                            <div class="input-suffix" style="width: 80px;">
+                                <input type="number" id="max-time-diff" class="form-input"
+                                    style="height: 32px; padding: 0 10px;" value="20">
+                                <span>%</span>
+                            </div>
                         </div>
                     </div>
                 </header>
@@ -1259,6 +1266,8 @@
                     <li><strong>Thresholds:</strong> For floating-point drift, set a numeric tolerance (e.g.,
                         <code>0.001</code>).
                     </li>
+                    <li><strong>Global Num Diff:</strong> Default tolerance for all numeric fields. Specific thresholds
+                        override this.</li>
                 </ul>
                 <h3>Execution Modes</h3>
                 <p><strong>Concurrent:</strong> Fires both Base and Target requests simultaneously for absolute time
@@ -1275,17 +1284,54 @@
             reportId: null,
             autoScroll: true,
 
+            // LocalStorage persistence
+            save: () => {
+                const data = {
+                    params: state.params,
+                    rules: state.rules,
+                    service1: document.getElementById('service1').value,
+                    service2: document.getElementById('service2').value,
+                    route: document.getElementById('route').value,
+                    maxTimeDiff: document.getElementById('max-time-diff').value,
+                    globalThreshold: document.getElementById('global-threshold').value
+                };
+                localStorage.setItem('api-diff-config', JSON.stringify(data));
+            },
+
+            load: () => {
+                try {
+                    const saved = localStorage.getItem('api-diff-config');
+                    if (saved) {
+                        const data = JSON.parse(saved);
+                        if (data.params) state.params = data.params;
+                        if (data.rules) state.rules = data.rules;
+                        if (data.service1) document.getElementById('service1').value = data.service1;
+                        if (data.service2) document.getElementById('service2').value = data.service2;
+                        if (data.route) document.getElementById('route').value = data.route;
+                        if (data.maxTimeDiff) document.getElementById('max-time-diff').value = data.maxTimeDiff;
+                        if (data.globalThreshold) document.getElementById('global-threshold').value = data.globalThreshold;
+                    }
+                } catch (e) {
+                    console.error("Failed to load state", e);
+                }
+                ui.renderParams();
+                ui.renderRules();
+            },
+
             addParam: () => {
                 state.params.push({ name: '', type: 'query', source: 'manual', enums: '', remote_arg: '' });
                 ui.renderParams();
+                state.save();
             },
             removeParam: (idx) => {
                 state.params.splice(idx, 1);
                 ui.renderParams();
+                state.save();
             },
             updateParam: (idx, field, val) => {
                 state.params[idx][field] = val;
                 if (field === 'source') ui.renderParams();
+                state.save();
             },
 
             addRule: (type) => {
@@ -1293,14 +1339,17 @@
                 else if (type === 'threshold') state.rules.threshold.push({ path: '', val: '0.01' });
                 else state.rules[type].push('');
                 ui.renderRules();
+                state.save();
             },
             removeRule: (type, idx) => {
                 state.rules[type].splice(idx, 1);
                 ui.renderRules();
+                state.save();
             },
             updateRule: (type, idx, field, val) => {
                 if (field) state.rules[type][idx][field] = val;
                 else state.rules[type][idx] = val;
+                state.save();
             }
         };
 
@@ -1469,6 +1518,7 @@
                 const s1 = document.getElementById('service1').value.trim();
                 const s2 = document.getElementById('service2').value.trim();
                 const route = document.getElementById('route').value.trim();
+                state.save(); // Save before run
 
                 if (!s1 || !s2 || !route) {
                     ui.toast("Validation Error", "Target Services and Route are required.", "error");
@@ -1491,7 +1541,8 @@
                         thresholds: state.rules.threshold.reduce((acc, curr) => { if (curr.path) acc[curr.path] = parseFloat(curr.val); return acc; }, {}),
                         ignore_paths: state.rules.ignore.filter(Boolean),
                         only_paths: state.rules.only.filter(Boolean),
-                        max_time_diff_percent: parseFloat(document.getElementById('max-time-diff').value) || 0
+                        max_time_diff_percent: parseFloat(document.getElementById('max-time-diff').value) || 0,
+                        global_threshold: parseFloat(document.getElementById('global-threshold').value) || 0
                     }
                 };
 
@@ -1578,6 +1629,9 @@
 
         window.addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.toggleModal('helpModal', false); });
         document.getElementById('helpModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) ui.toggleModal('helpModal', false); });
+
+        // Initialize
+        state.load();
 
     </script>
 </body>

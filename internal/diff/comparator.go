@@ -9,9 +9,21 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"api-comparison/internal/model"
 )
+
+// ComparatorPool reduces allocation overhead for Comparator structs
+var comparatorPool = sync.Pool{
+	New: func() interface{} {
+		return &Comparator{
+			ignoreCache:    make(map[string]bool),
+			thresholdCache: make(map[string]*float64),
+			arrayKeyCache:  make(map[string]*string),
+		}
+	},
+}
 
 // Comparator holds the rules for comparison.
 type Comparator struct {
@@ -30,17 +42,33 @@ func NewComparator(rules model.ComparisonRules) *Comparator {
 		}
 		rules.ArrayKeys[""] = val
 	}
-	return &Comparator{
-		Rules:          rules,
-		ignoreCache:    make(map[string]bool),
-		thresholdCache: make(map[string]*float64),
-		arrayKeyCache:  make(map[string]*string),
+
+	c := comparatorPool.Get().(*Comparator)
+	c.Rules = rules
+
+	// Clear caches for reuse
+	for k := range c.ignoreCache {
+		delete(c.ignoreCache, k)
 	}
+	for k := range c.thresholdCache {
+		delete(c.thresholdCache, k)
+	}
+	for k := range c.arrayKeyCache {
+		delete(c.arrayKeyCache, k)
+	}
+
+	return c
+}
+
+// Release returns the comparator to the pool.
+func (c *Comparator) Release() {
+	comparatorPool.Put(c)
 }
 
 // CompareJSON compares two JSON byte slices based on rules.
 func CompareJSON(json1, json2 []byte, rules model.ComparisonRules) ([]model.DiffItem, error) {
 	c := NewComparator(rules)
+	defer c.Release()
 
 	var v1, v2 any
 	if len(json1) == 0 {
@@ -48,6 +76,13 @@ func CompareJSON(json1, json2 []byte, rules model.ComparisonRules) ([]model.Diff
 	}
 	if len(json2) == 0 {
 		return []model.DiffItem{{Path: "", Message: "Response 2 is empty"}}, nil
+	}
+
+	// Optimization: Byte-level equality check
+	// If both JSONs are identical byte-for-byte, we can skip unmarshaling entirely.
+	// This is the most common case in regression testing.
+	if bytes.Equal(json1, json2) {
+		return nil, nil
 	}
 
 	dec1 := json.NewDecoder(bytes.NewReader(json1))
@@ -327,6 +362,10 @@ func (c *Comparator) getRuleForPath(path string) string {
 func (c *Comparator) getThresholdRule(path string) (float64, bool) {
 	if cached, ok := c.thresholdCache[path]; ok {
 		if cached == nil {
+			// No specific rule found, check global
+			if c.Rules.GlobalThreshold > 0 {
+				return c.Rules.GlobalThreshold, true
+			}
 			return 0, false
 		}
 		return *cached, true
@@ -338,11 +377,16 @@ func (c *Comparator) getThresholdRule(path string) (float64, bool) {
 	}
 	for pattern, val := range c.Rules.Thresholds {
 		if strings.Contains(pattern, "*") && matchWildcard(pattern, path) {
-			c.thresholdCache[path] = &val
+			valCopy := val
+			c.thresholdCache[path] = &valCopy
 			return val, true
 		}
 	}
 	c.thresholdCache[path] = nil
+
+	if c.Rules.GlobalThreshold > 0 {
+		return c.Rules.GlobalThreshold, true
+	}
 	return 0, false
 }
 

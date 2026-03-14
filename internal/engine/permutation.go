@@ -3,7 +3,23 @@ package engine
 import (
 	"api-comparison/internal/model"
 	"context"
+	"sync"
 )
+
+var mapPool = sync.Pool{
+	New: func() interface{} {
+		return make(map[string]string)
+	},
+}
+
+// RecycleMap returns a map to the pool after clearing it.
+// Call this ONLY when you are done with the map.
+func RecycleMap(m map[string]string) {
+	for k := range m {
+		delete(m, k)
+	}
+	mapPool.Put(m)
+}
 
 // CountPermutations calculates the total number of combinations without generating them.
 func CountPermutations(params []model.Param) int64 {
@@ -39,7 +55,8 @@ func PermutationGenerator(ctx context.Context, params []model.Param) <-chan map[
 		var generate func(index int, current map[string]string) bool
 		generate = func(index int, current map[string]string) bool {
 			if index == len(params) {
-				result := make(map[string]string, len(current))
+				// Use pool for result map
+				result := mapPool.Get().(map[string]string)
 				for k, v := range current {
 					result[k] = v
 				}
@@ -47,6 +64,7 @@ func PermutationGenerator(ctx context.Context, params []model.Param) <-chan map[
 				case ch <- result:
 					return true
 				case <-ctx.Done():
+					RecycleMap(result) // Clean up if context done before send
 					return false
 				}
 			}

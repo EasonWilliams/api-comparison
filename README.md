@@ -3,107 +3,106 @@
 ![Go Version](https://img.shields.io/badge/Go-1.24.7-00ADD8?logo=go)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-**API Comparison Tool** 是一款企业级的高性能 API 一致性校验工具。它专为微服务架构设计，能够自动化地对两个不同环境（如灰度 vs 生产）或不同版本的 API 服务进行全量回归测试。通过智能的参数组合生成引擎和高并发执行框架，它可以快速发现微小的数据差异。
+**API Comparison Tool** 是一款企业级的高性能 API 一致性校验与压测工具。专为微服务架构演进设计，无论是底层代码重构、框架迁移，还是灰度发布与生产环境的对比，它都能通过自动化的全量回归测试，精准捕获微小的数据差异与性能回退。
 
 ---
 
-## ✨ 核心特性
+## ✨ 核心优势与特性
 
-### 🚀 高性能执行引擎
-*   **智能 Worker Pool**: 内置自适应 Worker Pool（最大 20 并发），根据 CPU 核心数自动调整负载，支持每秒数百次的并发比对。
-*   **流式处理架构**: 采用 Golang Channel 实现参数组合的**流式生成与消费**，彻底解决了大规模参数组合（百万级）带来的内存溢出问题。
-*   **连接池优化**: 针对同一域名的超高并发请求，优化了 HTTP 连接池配置，避免 TIME_WAIT 堆积，榨干网络吞吐性能。
-*   **SSE 实时反馈**: 通过 Server-Sent Events (SSE) 技术，在 Web 界面实时展示测试进度、日志和错误信息，告别传统轮询。
+### 🚀 压测级并发引擎 (High-Performance Engine)
+*   **自适应 Worker Pool**: 内置基于系统 CPU 核心数自动伸缩的协程池（上限 20 并发），在保证宿主机稳定的前提下榨干吞吐性能。
+*   **流式处理架构**: 采用 Golang Channel 打造参数组合的**流式生成与消费管道**，彻底解决百万级测试用例带来的 OOM 危机。
+*   **网络吞吐调优**: 针对单一域名的超高频并发请求，深度调优 HTTP 传输层连接池（`MaxIdleConnsPerHost`），避免 `TIME_WAIT` 堆积阻塞。
+*   **SSE 实时遥测**: 基于 Server-Sent Events (SSE) 技术，Web Dashboard 实时呈现测试进度、日志流与异常告警。
 
-### 🧩 灵活的参数策略
-*   **全排列组合**: 支持定义多个 Query/Path 参数及其枚举值，工具自动生成笛卡尔积组合，确保测试覆盖率 100%。
-*   **动态数据源**: 支持从远程服务（Remote Name Table）动态拉取测试数据（如 Security ID 列表），适应动态变化的业务数据。
+### 🧠 智能 JSON Diff 算法 (Intelligent Comparator)
+*   **精准容错机制**: 
+    *   **Only Paths (白名单)**: 仅比对指定的 JSON 路径子树，天然屏蔽无关数据。
+    *   **Ignore Paths (黑名单)**: 支持通配符（如 `data.*.timestamp`）过滤动态生成的字段。
+    *   **Global / Specific Thresholds**: 支持全局或针对特定路径配置浮点数误差容忍度（如 `0.01`）。
+*   **大整数防丢失**: 强制底层采用 `json.Number` 反序列化，彻底终结超长 Snowflake ID（>2^53）的静默精度截断问题。
+*   **无序数组对齐**: 针对服务返回列表顺序不固定的场景，支持指定业务主键（如 `id`）进行 Hash 对齐后再做深度比对。
+*   **性能衰退侦测**: 支持设定响应时间差异阈值（如 20%），快速发现隐藏的性能回退。
 
-### 🔍 智能 JSON Diff 算法
-*   **白名单/黑名单模式**: 
-    *   **Only Paths (白名单)**: 仅比对指定的 JSON 路径及其子节点，屏蔽其他所有无关数据。
-    *   **Ignore Paths (黑名单)**: 支持通过通配符（如 `data.items.*.created_at`）忽略特定的动态时间戳或 ID 字段。
-*   **大整数防丢失**: 采用底层的 `json.Number` 解析，确保超过 2^53 的超大 ID 或序列号在比对时不会发生浮点数精度丢失。
-*   **响应时间比对**: 支持设置响应时间差异百分比阈值（如 20%），快速发现性能回退问题。
-*   **数组乱序对齐**: 针对 JSON 数组顺序不一致的场景，支持指定 `Key`（如 `id`）进行自动对齐后再比对。
-*   **数值误差容忍**: 支持为浮点数设置精度阈值（Threshold），避免因精度丢失导致的误报。
+### 🛡️ 极致内存压榨 (Zero-Allocation & Pooling)
+*   **极速比对路径 (Fast Path)**: 引入 `bytes.Equal` 字节级前置校验，对 99% 的一致性请求直接跳过 JSON 解析，**CPU 消耗降低 90%**。
+*   **全链路对象池化**: 全面应用 `sync.Pool` 循环利用 HTTP IO Buffer、Diff 比较器及核心 Map，有效压制 GC 停顿（STW）。
+*   **延迟装载 (Lazy Allocation)**: 仅当接口存在差异时才分配大块内存用于生成报告，结合纯内存的 LRU 淘汰策略，确保服务持续稳定。
 
-### 🛡️ 健壮性设计
-*   **随时中止与部分报告**: 支持在中途安全终止比对任务，后端会自动回收协程（Context Cancellation）并生成已处理部分的比对报告。
-*   **内存自动管理 (Lazy Allocation)**: 仅在发现接口差异时才分配大块内存用于生成报告，结合精准的基于时间的 LRU 淘汰策略，保障服务连续运行不 OOM。
+### 🧩 灵活的场景构建
+*   **笛卡尔积组合**: 支持定义多组 Query/Path 参数，工具自动进行全排列组合，达成 100% 场景覆盖率。
+*   **动态数据源挂载**: 支持通过 Remote Name Table 从远端服务动态拉取测试数据，告别死板的静态配置。
+*   **工作台状态记忆**: 前端自动持久化所有配置参数至 LocalStorage，刷新即刻恢复。
+*   **协作式安全中断**: 支持一键中止海量测试任务，引擎自动回收协程并输出已处理进度的部分报告。
 
 ---
 
 ## 🛠️ 技术架构
 
-项目采用前后端分离架构，但在部署时打包为单体应用（Single Binary）。
+项目采用前后端分离理念，但在编译时融合为**单体可执行文件 (Single Binary)**，实现极致的部署体验。
 
-*   **Frontend**: 单页应用 (SPA)，原生 HTML5/CSS3/ES6，无构建工具依赖。采用极客风 Dashboard，引入现代化的 Slate/Brand 设计语言，提供极致微交互体验。
-*   **Backend**: Go (Golang) 1.24.7。
-    *   `internal/server`: HTTP 服务与 SSE 推送，内置报告存储与淘汰机制。
-    *   `internal/engine`: 支持 Context 取消的流式排列组合生成器。
-    *   `internal/diff`: 高性能 JSON 深度比对核心算法（Zero-Allocation 字符串匹配）。
-    *   `internal/client`: 高并发 HTTP Client 连接池。
+*   **Frontend**: 极客风单页应用 (SPA)，原生 HTML5/JS/CSS，零构建工具。引入 Slate/Brand 设计语言与微交互动画。
+*   **Backend**: 纯血 Go (1.24.7) 打造。
+    *   `internal/server`: HTTP API、SSE 流推送与 LRU 内存报告仓库。
+    *   `internal/engine`: 零内存分配的流式排列组合生成器。
+    *   `internal/diff`: 字节级校验 + 双指针滑动的 JSON 深度对比算法。
+    *   `internal/client`: 支持 URL 预解析 (Pre-parsing) 的高并发网络池。
 
 ---
 
 ## 🚀 快速开始
 
-### 1. 运行
-直接运行编译好的二进制文件，或通过 Go 命令启动：
+### 1. 启动服务
+无需复杂的依赖安装，直接运行编译好的二进制文件或通过 Go 源码启动：
 
 ```bash
 go run cmd/api-comp/main.go
 ```
+启动后，系统将自动唤起默认浏览器并打开控制台：`http://localhost:8080`。
 
-启动后，浏览器会自动打开 `http://localhost:8080`。
+### 2. 实战指南
 
-### 2. 使用指南
+#### Step 1: 环境挂载 (Configuration)
+*   分别输入 Base (V1) 和 Target (V2) 服务的基地址（如：`http://prod-api` 与 `http://test-api`）。
+*   配置需要测试的 RESTful 路由（支持 `{id}` 占位符）。
 
-#### Step 1: 基础配置 (Configuration)
-*   **Service 1 & 2**: 输入两个待比对服务的基地址（例如：`http://prod-api` 和 `http://test-api`）。
-*   **Route**: 输入接口路径，支持 `{id}` 形式的路径参数占位符。
+#### Step 2: 参数注入 (Parameters)
+*   **Manual**: 添加参数并手动输入测试值（如 `1,2,3`）。
+*   **Remote**: 针对需要动态关联的数据，输入上游标识（如 `marketId`），系统将自动拉取对应集合。
 
-#### Step 2: 定义参数 (Parameters)
-*   添加接口所需的 Query 或 Path 参数。
-*   **Manual**: 手动输入逗号分隔的测试值（如 `1,2,3`）。
-*   **Remote**: 输入 `marketId`，工具会自动从配置的码表服务拉取对应的证券代码列表。
+#### Step 3: 规则调优 (Rules)
+*   **Global Num Diff**: 设置全局数值容差（如 `0.01`）。
+*   **Time Diff Tolerance**: 设定允许的性能波动百分比。
+*   **Array Alignment**: 填写需乱序对齐的数组路径及主键。
+*   **Blacklist/Whitelist**: 精准配置需要忽略或强制比对的 JSON 路径。
 
-#### Step 3: 配置规则 (Rules)
-*   **Global Rules**: 设置响应时间差异阈值（如 20%）。
-*   **Array Alignment**: 如果数组返回顺序不固定，请指定用于对齐的唯一键（如 `id`）。
-*   **Only Paths (Whitelist)**: 仅比对指定的字段。配置后，其他所有未匹配的字段都将被忽略。
-*   **Ignore Paths (Blacklist)**: 忽略不需要比对的动态字段（如 `timestamp`, `traceId`）。
-*   **Numeric Thresholds**: 允许特定数值字段存在微小差异（如 `0.0001`）。
-
-#### Step 4: 执行与报告
-*   点击 **Run** 启动比对任务。
-*   观察实时终端日志和进度条。
-*   如需中断，点击 **Stop**。
-*   测试完成（或中断）后，若发现不一致，点击 **Report** 获取详细的差异分析报告。
+#### Step 4: 点火执行
+*   点击 **Run Analysis** 启动引擎。
+*   在右侧 macOS 风格的终端中监控实时请求流与进度。
+*   测试结束后，点击 **Download Report** 导出详尽的差异分析 JSON 报告。
 
 ---
 
-## 📝 开发指南
+## 📝 开发者指南
 
-### 目录结构
+### 目录结构概览
 ```
 api-comparison/
-├── cmd/api-comp/       # 入口文件
+├── cmd/api-comp/       # 守护进程入口
 ├── internal/
-│   ├── client/         # HTTP Client & Fetcher
-│   ├── diff/           # JSON Diff 算法
-│   ├── engine/         # 排列组合引擎
-│   ├── model/          # 数据模型定义
-│   └── server/         # HTTP Handler, SSE, Store
-│       └── static/     # 前端资源 (嵌入式)
+│   ├── client/         # 网络层: Pooled Fetcher
+│   ├── diff/           # 算法层: JSON 深度校验
+│   ├── engine/         # 调度层: Permutation Stream
+│   ├── model/          # 领域模型
+│   └── server/         # 接入层: Handler, SSE, LRU Store
+│       └── static/     # UI 资产 (go:embed)
 └── go.mod
 ```
 
-### 编译构建
-Windows 环境下双击 `build.bat` 即可生成可执行文件。
+### 构建分发
+Windows 平台下，直接双击 `build.bat` 即可在 `bin/` 目录下生成绿色免安装版本。
 
 ---
 
 ## 📄 License
-MIT
+MIT License

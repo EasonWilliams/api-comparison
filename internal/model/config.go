@@ -63,4 +63,9 @@ type ComparisonRules struct {
 	// MaxTimeDiffPercent is the maximum allowed difference in response time (percentage).
 	// e.g., 20.0 means 20%. If 0, this check is disabled.
 	MaxTimeDiffPercent float64 `json:"max_time_diff_percent"`
+
+	// GlobalThreshold is the default numeric tolerance for all numeric fields.
+	// If a specific path threshold is not defined, this value is used.
+	// If 0, strict equality is enforced (unless a specific rule exists).
+	GlobalThreshold float64 `json:"global_threshold"`
 }
