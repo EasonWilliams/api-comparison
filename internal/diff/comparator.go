@@ -1,6 +1,7 @@
 package diff
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -8,16 +9,16 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 
 	"api-comparison/internal/model"
 )
 
 // Comparator holds the rules for comparison.
 type Comparator struct {
-	Rules model.ComparisonRules
-	// cache for wildcard matches could be added here if performance is critical
-	ignoreCache sync.Map
+	Rules          model.ComparisonRules
+	ignoreCache    map[string]bool
+	thresholdCache map[string]*float64 // pointer to distinguish found vs not-found
+	arrayKeyCache  map[string]*string
 }
 
 // NewComparator creates a new comparator with the given rules.
@@ -29,7 +30,12 @@ func NewComparator(rules model.ComparisonRules) *Comparator {
 		}
 		rules.ArrayKeys[""] = val
 	}
-	return &Comparator{Rules: rules}
+	return &Comparator{
+		Rules:          rules,
+		ignoreCache:    make(map[string]bool),
+		thresholdCache: make(map[string]*float64),
+		arrayKeyCache:  make(map[string]*string),
+	}
 }
 
 // CompareJSON compares two JSON byte slices based on rules.
@@ -44,10 +50,15 @@ func CompareJSON(json1, json2 []byte, rules model.ComparisonRules) ([]model.Diff
 		return []model.DiffItem{{Path: "", Message: "Response 2 is empty"}}, nil
 	}
 
-	if err := json.Unmarshal(json1, &v1); err != nil {
+	dec1 := json.NewDecoder(bytes.NewReader(json1))
+	dec1.UseNumber()
+	if err := dec1.Decode(&v1); err != nil {
 		return nil, fmt.Errorf("failed to parse JSON 1: %w (body: %s)", err, truncate(string(json1), 50))
 	}
-	if err := json.Unmarshal(json2, &v2); err != nil {
+
+	dec2 := json.NewDecoder(bytes.NewReader(json2))
+	dec2.UseNumber()
+	if err := dec2.Decode(&v2); err != nil {
 		return nil, fmt.Errorf("failed to parse JSON 2: %w (body: %s)", err, truncate(string(json2), 50))
 	}
 
@@ -64,7 +75,7 @@ func truncate(s string, max int) string {
 func (c *Comparator) compareRecursive(v1, v2 any, path string) []model.DiffItem {
 	var diffs []model.DiffItem
 
-	// Check for Ignore
+	// Check if this path should be ignored (either via IgnorePaths or OnlyPaths)
 	if c.isIgnored(path) {
 		return nil
 	}
@@ -121,7 +132,13 @@ func (c *Comparator) compareMap(val1, val2 map[string]any, path string) []model.
 		if child2, ok := val2[k]; ok {
 			diffs = append(diffs, c.compareRecursive(child1, child2, childPath)...)
 		} else {
+			// Ignore this exact path match
 			if !c.isIgnored(childPath) {
+				// We also need to check if user specified a rule to compare just specific fields.
+				// Wait, the requirement is "Can I configure it to ONLY compare a specific field?"
+				// If we introduce "IncludePaths", we need a way to pass that down.
+				// But wait, the user's question was: "可以配置为只比对某个字段吗"
+				// I should modify Config to support IncludePaths or OnlyPaths.
 				diffs = append(diffs, model.DiffItem{Path: childPath, Value1: child1, Value2: nil, Message: "Missing key in Response 2"})
 			}
 		}
@@ -151,7 +168,7 @@ func (c *Comparator) compareArray(val1, val2 []any, path string) []model.DiffIte
 			maxLen = len(val2)
 		}
 		for i := 0; i < maxLen; i++ {
-			childPath := fmt.Sprintf("%s[%d]", path, i)
+			childPath := path + "[" + strconv.Itoa(i) + "]"
 			if i < len(val1) && i < len(val2) {
 				diffs = append(diffs, c.compareRecursive(val1[i], val2[i], childPath)...)
 			} else if i < len(val1) {
@@ -217,7 +234,7 @@ func (c *Comparator) compareArrayKeyed(val1, val2 []any, path, indexField string
 		item1, ok1 := map1[k]
 		item2, ok2 := map2[k]
 		// Using bracket notation for keyed path: items[id=101]
-		childPath := fmt.Sprintf("%s[%s=%s]", path, indexField, k)
+		childPath := path + "[" + indexField + "=" + k + "]"
 
 		if ok1 && ok2 {
 			diffs = append(diffs, c.compareRecursive(item1, item2, childPath)...)
@@ -238,6 +255,13 @@ func (c *Comparator) compareScalar(val1, val2 any, path string) []model.DiffItem
 	var diffs []model.DiffItem
 
 	if isNumber(val1) && isNumber(val2) {
+		// First try string comparison (exact match) for json.Number
+		s1 := fmt.Sprintf("%v", val1)
+		s2 := fmt.Sprintf("%v", val2)
+		if s1 == s2 {
+			return diffs
+		}
+
 		n1 := toFloat(val1)
 		n2 := toFloat(val2)
 
@@ -254,11 +278,10 @@ func (c *Comparator) compareScalar(val1, val2 any, path string) []model.DiffItem
 			}
 		} else {
 			if n1 != n2 {
-				// For exact match, we should be careful with float precision
-				// But user didn't ask for threshold, so strict equality is expected?
-				// Actually, JSON unmarshal uses float64.
-				// Let's use a tiny epsilon by default? No, strict is safer.
 				diffs = append(diffs, model.DiffItem{Path: path, Value1: val1, Value2: val2, Message: "Numeric mismatch"})
+			} else if s1 != s2 {
+				// Precision loss mask (e.g. 9007199254740993 vs 9007199254740992)
+				diffs = append(diffs, model.DiffItem{Path: path, Value1: val1, Value2: val2, Message: "Numeric mismatch (precision)"})
 			}
 		}
 	} else {
@@ -279,52 +302,145 @@ func appendPath(base, current string) string {
 }
 
 func (c *Comparator) getRuleForPath(path string) string {
+	if cached, ok := c.arrayKeyCache[path]; ok {
+		if cached == nil {
+			return ""
+		}
+		return *cached
+	}
+
 	if val, ok := c.Rules.ArrayKeys[path]; ok {
+		c.arrayKeyCache[path] = &val
 		return val
 	}
 	// Wildcard check
 	for pattern, val := range c.Rules.ArrayKeys {
 		if strings.Contains(pattern, "*") && matchWildcard(pattern, path) {
+			c.arrayKeyCache[path] = &val
 			return val
 		}
 	}
+	c.arrayKeyCache[path] = nil
 	return ""
 }
 
 func (c *Comparator) getThresholdRule(path string) (float64, bool) {
+	if cached, ok := c.thresholdCache[path]; ok {
+		if cached == nil {
+			return 0, false
+		}
+		return *cached, true
+	}
+
 	if val, ok := c.Rules.Thresholds[path]; ok {
+		c.thresholdCache[path] = &val
 		return val, true
 	}
 	for pattern, val := range c.Rules.Thresholds {
 		if strings.Contains(pattern, "*") && matchWildcard(pattern, path) {
+			c.thresholdCache[path] = &val
 			return val, true
 		}
 	}
+	c.thresholdCache[path] = nil
 	return 0, false
 }
 
 func (c *Comparator) isIgnored(path string) bool {
-	if len(c.Rules.IgnorePaths) == 0 {
-		return false
-	}
 	// Optimization: could cache results for repeated path checks
-	if cached, ok := c.ignoreCache.Load(path); ok {
-		return cached.(bool)
+	if cached, ok := c.ignoreCache[path]; ok {
+		return cached
 	}
 
 	result := false
-	for _, pattern := range c.Rules.IgnorePaths {
-		if pattern == path {
-			result = true
-			break
-		}
-		if strings.Contains(pattern, "*") && matchWildcard(pattern, path) {
-			result = true
-			break
+	if len(c.Rules.IgnorePaths) > 0 {
+		for _, pattern := range c.Rules.IgnorePaths {
+			if pattern == path {
+				result = true
+				break
+			}
+			if strings.Contains(pattern, "*") && matchWildcard(pattern, path) {
+				result = true
+				break
+			}
 		}
 	}
-	c.ignoreCache.Store(path, result)
+
+	// If OnlyPaths is provided, we ignore anything that does NOT match OnlyPaths
+	// or isn't a parent/child of OnlyPaths.
+	if !result && len(c.Rules.OnlyPaths) > 0 {
+		isIncluded := false
+		for _, pattern := range c.Rules.OnlyPaths {
+			// Path is included if:
+			// 1. It exactly matches the pattern
+			// 2. It is a child of the pattern (e.g., path="data.item.id", pattern="data.item")
+			// 3. It is a parent of the pattern (e.g., path="data", pattern="data.item.id") - we must traverse down to find it!
+			// 4. It matches wildcard
+
+			if pattern == path {
+				isIncluded = true
+				break
+			}
+			if strings.HasPrefix(path, pattern+".") { // child
+				isIncluded = true
+				break
+			}
+			if strings.HasPrefix(pattern, path+".") || path == "" { // parent or root
+				isIncluded = true
+				break
+			}
+			if strings.Contains(pattern, "*") {
+				if matchWildcard(pattern, path) || isWildcardParentOrChild(pattern, path) {
+					isIncluded = true
+					break
+				}
+			}
+		}
+		if !isIncluded {
+			result = true // ignore it because it's not in OnlyPaths
+		}
+	}
+
+	c.ignoreCache[path] = result
 	return result
+}
+
+// isWildcardParentOrChild checks if path is a structural ancestor/descendant of a wildcard pattern
+func isWildcardParentOrChild(pattern, path string) bool {
+	if path == "" {
+		return true // Root is always parent
+	}
+
+	normPath := normalizePath(path)
+
+	pStart, pEnd := 0, 0
+	nStart, nEnd := 0, 0
+	pLen := len(pattern)
+	nLen := len(normPath)
+
+	for pEnd < pLen && nEnd < nLen {
+		pEnd = pStart
+		for pEnd < pLen && pattern[pEnd] != '.' {
+			pEnd++
+		}
+		nEnd = nStart
+		for nEnd < nLen && normPath[nEnd] != '.' {
+			nEnd++
+		}
+
+		pPart := pattern[pStart:pEnd]
+		nPart := normPath[nStart:nEnd]
+
+		if pPart != "*" && pPart != nPart {
+			return false
+		}
+
+		pStart = pEnd + 1
+		nStart = nEnd + 1
+	}
+
+	// If loop finishes without returning false, one is prefix of the other (parent or child)
+	return true
 }
 
 // matchWildcard supports simple '*' matching any single path segment.
@@ -332,27 +448,42 @@ func (c *Comparator) isIgnored(path string) bool {
 func matchWildcard(pattern, path string) bool {
 	normPath := normalizePath(path)
 
-	pParts := strings.Split(pattern, ".")
-	pathParts := strings.Split(normPath, ".")
+	// Avoid strings.Split by iterating through segments manually
+	pStart, pEnd := 0, 0
+	nStart, nEnd := 0, 0
+	pLen := len(pattern)
+	nLen := len(normPath)
 
-	if len(pParts) != len(pathParts) {
-		return false
-	}
-
-	for i, part := range pParts {
-		if part == "*" {
-			continue
+	for pEnd < pLen && nEnd < nLen {
+		// Find next '.'
+		pEnd = pStart
+		for pEnd < pLen && pattern[pEnd] != '.' {
+			pEnd++
 		}
-		if part != pathParts[i] {
+		nEnd = nStart
+		for nEnd < nLen && normPath[nEnd] != '.' {
+			nEnd++
+		}
+
+		pPart := pattern[pStart:pEnd]
+		nPart := normPath[nStart:nEnd]
+
+		if pPart != "*" && pPart != nPart {
 			return false
 		}
+
+		pStart = pEnd + 1
+		nStart = nEnd + 1
 	}
-	return true
+
+	// Both must be consumed entirely
+	return pEnd >= pLen && nEnd >= nLen
 }
 
 func normalizePath(path string) string {
 	// Convert [xxx] to .xxx to simplify matching
 	var sb strings.Builder
+	sb.Grow(len(path))
 	inBracket := false
 
 	for i := 0; i < len(path); i++ {
@@ -369,7 +500,6 @@ func normalizePath(path string) string {
 
 		if inBracket {
 			// Extract value after '=' if present, or whole content
-			// e.g. "id=1" -> "1"
 			start := i
 			for i < len(path) && path[i] != ']' {
 				i++
@@ -414,7 +544,19 @@ func mapArrayByIndex(arr []any, indexField string, isNumeric bool) (map[string]a
 				return nil, fmt.Errorf("field '%s' not found", indexField)
 			}
 		}
-		key := fmt.Sprintf("%v", idVal)
+		var key string
+		switch v := idVal.(type) {
+		case string:
+			key = v
+		case float64:
+			key = strconv.FormatFloat(v, 'f', -1, 64)
+		case int:
+			key = strconv.Itoa(v)
+		case bool:
+			key = strconv.FormatBool(v)
+		default:
+			key = fmt.Sprintf("%v", v)
+		}
 		result[key] = item
 	}
 	return result, nil
@@ -422,7 +564,7 @@ func mapArrayByIndex(arr []any, indexField string, isNumeric bool) (map[string]a
 
 func isNumber(v any) bool {
 	switch v.(type) {
-	case float64, float32, int, int64, int32:
+	case float64, float32, int, int64, int32, json.Number:
 		return true
 	}
 	return false
@@ -440,6 +582,9 @@ func toFloat(v any) float64 {
 		return float64(n)
 	case int32:
 		return float64(n)
+	case json.Number:
+		f, _ := n.Float64()
+		return f
 	}
 	return 0
 }

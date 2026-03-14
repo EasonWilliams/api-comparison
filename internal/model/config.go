@@ -55,6 +55,11 @@ type ComparisonRules struct {
 	// Supports wildcards (e.g., "data.timestamp", "items.*.created_at").
 	IgnorePaths []string `json:"ignore_paths"`
 
+	// OnlyPaths is an optional list of JSON paths. If provided, ONLY these paths
+	// (and their sub-paths) will be compared. Everything else is ignored.
+	// Supports wildcards.
+	OnlyPaths []string `json:"only_paths"`
+
 	// MaxTimeDiffPercent is the maximum allowed difference in response time (percentage).
 	// e.g., 20.0 means 20%. If 0, this check is disabled.
 	MaxTimeDiffPercent float64 `json:"max_time_diff_percent"`

@@ -27,6 +27,8 @@ const (
 type Server struct {
 	store   *ReportStore
 	fetcher *client.Fetcher
+	// For cooperative cancellation from frontend
+	cancelFuncs sync.Map
 }
 
 func NewServer() *Server {
@@ -131,7 +133,36 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 5. Execution Pipeline
-	s.runPipeline(r.Context(), config, total, send)
+	// Create a cancellable context that the client can trigger via /api/stop
+	ctx, cancel := context.WithCancel(r.Context())
+
+	// We need a unique ID for this run so the client can stop it
+	// For simplicity in single-user mode, we can just store the latest one,
+	// or generate an ID and pass it down.
+	// Actually, the easiest way for a single-user tool is just to cancel ALL running tasks.
+	s.cancelFuncs.Store("latest", cancel)
+	defer s.cancelFuncs.Delete("latest")
+	defer cancel()
+
+	s.runPipeline(ctx, config, total, send)
+}
+
+func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if val, ok := s.cancelFuncs.Load("latest"); ok {
+		cancel := val.(context.CancelFunc)
+		cancel() // This triggers ctx.Done() in runPipeline
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"status":"stopped"}`))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte(`{"status":"no active tasks"}`))
 }
 
 func (s *Server) resolveRemoteEnums(config *model.Config, send func(LogMessage)) error {
@@ -172,8 +203,13 @@ func (s *Server) runPipeline(ctx context.Context, config model.Config, total int
 	send(LogMessage{Type: "log", Message: fmt.Sprintf("Starting execution with %d workers...", workerCount)})
 
 	// Stream Generator
-	jobs := engine.PermutationGenerator(config.Params)
+	jobs := engine.PermutationGenerator(ctx, config.Params)
 	var wg sync.WaitGroup
+
+	progressStep := int64(1)
+	if total > 100 {
+		progressStep = total / 100
+	}
 
 	// Workers
 	for i := 0; i < workerCount; i++ {
@@ -189,8 +225,7 @@ func (s *Server) runPipeline(ctx context.Context, config model.Config, total int
 
 				// Progress
 				curr := atomic.AddInt64(&processed, 1)
-				// Throttle progress updates: send at 1%, 2%... or every item if small total
-				if total < 100 || curr%(total/100+1) == 0 {
+				if curr%progressStep == 0 || curr == total {
 					progress := float64(curr) / float64(total) * 100
 					send(LogMessage{Type: "progress", Value: progress})
 				}
@@ -199,6 +234,9 @@ func (s *Server) runPipeline(ctx context.Context, config model.Config, total int
 	}
 
 	wg.Wait()
+
+	// Capture Abort status
+	isAborted := ctx.Err() != nil
 
 	// Final Report
 	failed := atomic.LoadInt64(&failedCount)
@@ -210,12 +248,26 @@ func (s *Server) runPipeline(ctx context.Context, config model.Config, total int
 		Diffs:         diffs,
 	}
 
-	if failed > 0 {
+	if failed > 0 || isAborted {
 		reportID := fmt.Sprintf("%d", time.Now().UnixNano())
 		s.store.Save(reportID, result)
+
+		msg := fmt.Sprintf("Done! Found %d differences/errors.", failed)
+		if isAborted {
+			msg = fmt.Sprintf("Aborted. Processed %d. Found %d differences/errors.", processed, failed)
+			// Need to update total requests to reflect actual processed amount
+			result.TotalRequests = int(processed)
+			if processed > 0 {
+				result.ErrorRate = float64(failed) / float64(processed)
+			} else {
+				result.ErrorRate = 0
+			}
+			s.store.Save(reportID, result) // Resave with updated stats
+		}
+
 		send(LogMessage{
 			Type:     "result",
-			Message:  fmt.Sprintf("Done! Found %d differences/errors.", failed),
+			Message:  msg,
 			ReportID: reportID,
 		})
 	} else {
@@ -230,7 +282,6 @@ func (s *Server) processJob(ctx context.Context, config model.Config, p map[stri
 	var (
 		errs      []string
 		bodies    [][]byte
-		respMap   = make(map[string]string)
 		urlMap    = make(map[string]string)
 		durMap    = make(map[string]string)
 		durations []time.Duration
@@ -245,20 +296,25 @@ func (s *Server) processJob(ctx context.Context, config model.Config, p map[stri
 
 		if resp.Error != nil {
 			errs = append(errs, fmt.Sprintf("%s: %v", srv, resp.Error))
-			respMap[srv] = fmt.Sprintf("ERROR: %v", resp.Error)
 		} else {
 			bodies = append(bodies, resp.Body)
-			if len(resp.Body) > maxBodySizeReport {
-				respMap[srv] = string(resp.Body[:maxBodySizeReport]) + "... (truncated)"
-			} else {
-				respMap[srv] = string(resp.Body)
-			}
 		}
 	}
 
 	// 1. Check Fetch Errors
 	if len(errs) > 0 {
 		atomic.AddInt64(failedCount, 1)
+		respMap := make(map[string]string)
+		for _, srv := range config.Services {
+			resp := responses[srv]
+			if resp.Error != nil {
+				respMap[srv] = fmt.Sprintf("ERROR: %v", resp.Error)
+			} else if len(resp.Body) > maxBodySizeReport {
+				respMap[srv] = string(resp.Body[:maxBodySizeReport]) + "... (truncated)"
+			} else {
+				respMap[srv] = string(resp.Body)
+			}
+		}
 		s.appendDiff(mu, diffs, model.DiffDetail{
 			Timestamp: timestamp,
 			Params:    p,
@@ -317,6 +373,19 @@ func (s *Server) processJob(ctx context.Context, config model.Config, p map[stri
 	allDiffs := append(timeDiffItems, contentDiffItems...)
 	if len(allDiffs) > 0 {
 		atomic.AddInt64(failedCount, 1)
+
+		respMap := make(map[string]string)
+		for _, srv := range config.Services {
+			resp := responses[srv]
+			if resp.Error != nil {
+				respMap[srv] = fmt.Sprintf("ERROR: %v", resp.Error)
+			} else if len(resp.Body) > maxBodySizeReport {
+				respMap[srv] = string(resp.Body[:maxBodySizeReport]) + "... (truncated)"
+			} else {
+				respMap[srv] = string(resp.Body)
+			}
+		}
+
 		s.appendDiff(mu, diffs, model.DiffDetail{
 			Timestamp: timestamp,
 			Params:    p,

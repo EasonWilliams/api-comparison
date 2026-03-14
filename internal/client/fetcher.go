@@ -37,8 +37,8 @@ func NewFetcher() *Fetcher {
 		client: &http.Client{
 			Timeout: defaultTimeout,
 			Transport: &http.Transport{
-				MaxIdleConns:        100,
-				MaxIdleConnsPerHost: 20,
+				MaxIdleConns:        200,
+				MaxIdleConnsPerHost: 100,
 				IdleConnTimeout:     90 * time.Second,
 			},
 		},
@@ -134,8 +134,8 @@ func buildURL(base, route string, values map[string]string, defs []model.Param) 
 			// Safe replacement for path parameters
 			// Support {name} and :name styles
 			encodedVal := url.PathEscape(val)
-			finalPath = strings.ReplaceAll(finalPath, "{"+p.Name+"}", encodedVal)
-			finalPath = strings.ReplaceAll(finalPath, ":"+p.Name, encodedVal)
+			finalPath = strings.Replace(finalPath, "{"+p.Name+"}", encodedVal, -1)
+			finalPath = strings.Replace(finalPath, ":"+p.Name, encodedVal, -1)
 		} else {
 			queryParams.Add(p.Name, val)
 		}

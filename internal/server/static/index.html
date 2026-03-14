@@ -5,152 +5,262 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>API Comparison Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+        rel="stylesheet">
     <style>
         :root {
-            /* Brand Colors */
-            --brand-50: #eff6ff;
-            --brand-100: #dbeafe;
-            --brand-200: #bfdbfe;
-            --brand-500: #3b82f6;
-            --brand-600: #2563eb;
-            --brand-700: #1d4ed8;
+            /* Premium Colors - Linear/Vercel Inspired */
+            --brand-50: #eef2ff;
+            --brand-100: #e0e7ff;
+            --brand-500: #6366f1;
+            --brand-600: #4f46e5;
+            --brand-700: #4338ca;
 
-            /* Slate Grays */
-            --slate-50: #f8fafc;
-            --slate-100: #f1f5f9;
-            --slate-200: #e2e8f0;
-            --slate-300: #cbd5e1;
-            --slate-400: #94a3b8;
-            --slate-500: #64748b;
-            --slate-600: #475569;
-            --slate-700: #334155;
-            --slate-800: #1e293b;
-            --slate-900: #0f172a;
+            --zinc-50: #fafafa;
+            --zinc-100: #f4f4f5;
+            --zinc-200: #e4e4e7;
+            --zinc-300: #d4d4d8;
+            --zinc-400: #a1a1aa;
+            --zinc-500: #71717a;
+            --zinc-600: #52525b;
+            --zinc-700: #3f3f46;
+            --zinc-800: #27272a;
+            --zinc-900: #18181b;
+            --zinc-950: #09090b;
 
-            /* Semantics */
             --success: #10b981;
+            --success-light: #d1fae5;
             --danger: #ef4444;
+            --danger-light: #fee2e2;
             --warning: #f59e0b;
 
-            /* Theme Variables */
-            --bg-body: var(--slate-100);
-            --bg-card: #ffffff;
-            --bg-input: #ffffff;
-            --bg-input-disabled: var(--slate-50);
+            --bg-body: var(--zinc-50);
+            --bg-surface: #ffffff;
+            --border-color: var(--zinc-200);
 
-            --text-primary: var(--slate-900);
-            --text-secondary: var(--slate-500);
-            --text-tertiary: var(--slate-400);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
 
-            --border-light: var(--slate-200);
-            --border-hover: var(--slate-300);
-            --border-focus: var(--brand-500);
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+            --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.15);
+            --ring-focus: 0 0 0 3px rgba(99, 102, 241, 0.2);
 
-            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-            --radius-sm: 6px;
-            --radius-md: 8px;
-            --radius-lg: 12px;
-
-            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+            --transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        * {
+        /* Reset */
+        *,
+        *::before,
+        *::after {
             box-sizing: border-box;
-            outline: none;
+            margin: 0;
+            padding: 0;
         }
 
         body {
             font-family: var(--font-sans);
             background-color: var(--bg-body);
-            color: var(--text-primary);
-            margin: 0;
+            background-image: radial-gradient(var(--zinc-200) 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: var(--zinc-900);
+            line-height: 1.5;
             height: 100vh;
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            font-size: 14px;
             -webkit-font-smoothing: antialiased;
         }
 
-        /* --- Layout --- */
-        .app-container {
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--zinc-300);
+            border-radius: var(--radius-xl);
+            border: 2px solid transparent;
+            background-clip: padding-box;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background-color: var(--zinc-400);
+        }
+
+        .terminal-body::-webkit-scrollbar-thumb {
+            background: var(--zinc-700);
+            border: 2px solid transparent;
+            background-clip: padding-box;
+        }
+
+        .terminal-body::-webkit-scrollbar-thumb:hover {
+            background-color: var(--zinc-500);
+        }
+
+        /* Typography */
+        .text-sm {
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+        }
+
+        .text-xs {
+            font-size: 0.75rem;
+            line-height: 1rem;
+        }
+
+        .font-medium {
+            font-weight: 500;
+        }
+
+        .font-semibold {
+            font-weight: 600;
+        }
+
+        /* Header */
+        .app-header {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(228, 228, 231, 0.8);
+            padding: 0 32px;
+            height: 64px;
             display: flex;
-            flex-direction: column;
-            height: 100%;
-            padding: 20px;
-            gap: 20px;
-            max-width: 1600px;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.125rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--zinc-900);
+        }
+
+        .logo-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--brand-500), var(--brand-700));
+            color: white;
+            border-radius: var(--radius-md);
+            box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
+        }
+
+        /* Layout */
+        .app-main {
+            display: grid;
+            grid-template-columns: minmax(400px, 1fr) minmax(500px, 1.2fr);
+            gap: 32px;
+            padding: 32px;
+            flex: 1;
+            overflow: hidden;
+            max-width: 1800px;
             margin: 0 auto;
             width: 100%;
         }
 
-        .grid-main {
-            display: grid;
-            grid-template-columns: 3fr 2fr;
-            gap: 20px;
-            flex: 1;
-            min-height: 0;
+        @media (max-width: 1024px) {
+            .app-main {
+                grid-template-columns: 1fr;
+                overflow-y: auto;
+            }
+
+            .col-settings,
+            .col-execution {
+                overflow: visible !important;
+            }
+
+            .col-execution {
+                min-height: 600px;
+            }
         }
 
-        /* --- Components --- */
+        .col-settings {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            overflow-y: auto;
+            padding-right: 8px;
+            padding-bottom: 32px;
+        }
+
+        .col-execution {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* Cards */
         .card {
-            background: var(--bg-card);
+            background: var(--bg-surface);
             border-radius: var(--radius-lg);
-            border: 1px solid var(--border-light);
+            border: 1px solid var(--border-color);
             box-shadow: var(--shadow-sm);
             display: flex;
             flex-direction: column;
-            overflow: hidden;
-            transition: all 0.2s ease;
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-md);
         }
 
         .card-header {
-            padding: 12px 20px;
-            border-bottom: 1px solid var(--border-light);
-            background: rgba(255, 255, 255, 0.9);
-            backdrop-filter: blur(8px);
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            height: 56px;
-            flex-shrink: 0;
         }
 
         .card-title {
+            font-size: 1rem;
             font-weight: 600;
-            color: var(--slate-800);
             display: flex;
             align-items: center;
             gap: 10px;
-            font-size: 0.95rem;
+            color: var(--zinc-900);
         }
 
-        .card-title-icon {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 28px;
-            height: 28px;
-            background: var(--brand-50);
+        .card-icon {
             color: var(--brand-600);
-            border-radius: 6px;
+            display: flex;
         }
 
         .card-body {
-            flex: 1;
-            overflow-y: auto;
-            padding: 20px;
-            position: relative;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
         }
 
-        /* Form Elements */
+        /* Forms */
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 20px;
         }
 
@@ -160,224 +270,431 @@
             gap: 8px;
         }
 
-        label {
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: var(--slate-500);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
+        .form-label {
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: var(--zinc-600);
         }
 
-        input[type="text"],
-        input[type="number"],
-        select {
+        .form-input,
+        .form-select {
             height: 40px;
-            padding: 0 12px;
-            border: 1px solid var(--border-light);
+            padding: 0 14px;
+            border: 1px solid var(--zinc-300);
             border-radius: var(--radius-sm);
-            font-size: 0.9rem;
-            color: var(--text-primary);
-            background: var(--bg-input);
-            transition: all 0.2s;
+            font-size: 0.875rem;
+            font-family: var(--font-sans);
+            color: var(--zinc-900);
+            background: var(--bg-surface);
+            transition: var(--transition);
             width: 100%;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
         }
 
-        input:hover,
-        select:hover {
-            border-color: var(--border-hover);
+        .form-input:hover,
+        .form-select:hover {
+            border-color: var(--zinc-400);
         }
 
-        input:focus,
-        select:focus {
+        .form-input:focus,
+        .form-select:focus {
+            outline: none;
             border-color: var(--brand-500);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+            box-shadow: var(--ring-focus);
+        }
+
+        .form-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 36px;
+        }
+
+        .input-suffix {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-suffix .form-input {
+            padding-right: 28px;
+        }
+
+        .input-suffix span {
+            position: absolute;
+            right: 12px;
+            color: var(--zinc-500);
+            font-size: 0.875rem;
+            pointer-events: none;
         }
 
         /* Buttons */
         .btn {
-            height: 36px;
-            padding: 0 16px;
-            border-radius: var(--radius-sm);
-            font-weight: 500;
-            font-size: 0.85rem;
-            cursor: pointer;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
+            height: 40px;
+            padding: 0 16px;
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
             border: 1px solid transparent;
-            transition: all 0.2s;
+            transition: var(--transition);
             white-space: nowrap;
+            user-select: none;
+            outline: none;
+        }
+
+        .btn-sm {
+            height: 32px;
+            padding: 0 12px;
+            font-size: 0.8125rem;
         }
 
         .btn:active {
             transform: translateY(1px);
         }
 
-        .btn-sm {
-            height: 30px;
-            padding: 0 12px;
-            font-size: 0.8rem;
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
         }
 
         .btn-primary {
-            background: var(--brand-600);
+            background: linear-gradient(135deg, var(--brand-500), var(--brand-600));
             color: white;
-            box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+            box-shadow: 0 2px 4px rgba(99, 102, 241, 0.2);
+            border: 1px solid var(--brand-600);
         }
 
-        .btn-primary:hover {
-            background: var(--brand-700);
-        }
-
-        .btn-primary:disabled {
-            background: var(--slate-400);
-            cursor: not-allowed;
-            box-shadow: none;
+        .btn-primary:hover:not(:disabled) {
+            box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
+            transform: translateY(-1px);
         }
 
         .btn-secondary {
             background: white;
-            border-color: var(--border-light);
-            color: var(--slate-600);
+            border-color: var(--zinc-200);
+            color: var(--zinc-700);
+            box-shadow: var(--shadow-sm);
         }
 
-        .btn-secondary:hover {
-            border-color: var(--brand-500);
-            color: var(--brand-600);
+        .btn-secondary:hover:not(:disabled) {
+            border-color: var(--zinc-300);
+            background: var(--zinc-50);
         }
 
         .btn-ghost {
             background: transparent;
-            color: var(--slate-500);
+            color: var(--zinc-600);
         }
 
-        .btn-ghost:hover {
-            background: var(--slate-50);
-            color: var(--slate-800);
+        .btn-ghost:hover:not(:disabled) {
+            background: var(--zinc-100);
+            color: var(--zinc-900);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #dc2626;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+            box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #059669;
         }
 
         .btn-icon {
             width: 32px;
             height: 32px;
             padding: 0;
-            color: var(--slate-400);
-            background: transparent;
-            border-radius: var(--radius-sm);
-            border: none;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
+            border-radius: var(--radius-sm);
+            color: var(--zinc-500);
+            background: transparent;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: var(--transition);
         }
 
         .btn-icon:hover {
-            color: var(--danger);
-            background: #fee2e2;
+            background: var(--zinc-100);
+            color: var(--zinc-900);
         }
 
-        /* List Items (Params & Rules) */
+        .btn-icon-danger:hover {
+            background: var(--danger-light);
+            color: var(--danger);
+        }
+
+        /* Lists & Rules */
+        .list-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
         .list-item {
             display: flex;
             align-items: center;
             gap: 12px;
             padding: 10px 12px;
-            border: 1px solid var(--border-light);
-            background: #fff;
+            background: var(--bg-surface);
+            border: 1px solid var(--zinc-200);
             border-radius: var(--radius-md);
-            margin-bottom: 8px;
-            transition: all 0.2s;
-        }
-
-        .list-item:hover {
-            border-color: var(--brand-200);
+            transition: var(--transition);
+            animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             box-shadow: var(--shadow-sm);
         }
 
-        .list-item input,
-        .list-item select {
-            height: 32px;
-            font-size: 0.85rem;
-            border-color: transparent;
-            background: var(--slate-50);
-            padding: 0 8px;
+        .list-item:hover {
+            border-color: var(--zinc-300);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-1px);
         }
 
-        .list-item input:focus,
-        .list-item select:focus {
-            background: #fff;
-            border-color: var(--brand-500);
-        }
-
-        /* Rules Group */
-        .rule-section {
-            margin-bottom: 24px;
-        }
-
-        .rule-section-header {
+        .list-item-drag {
+            color: var(--zinc-300);
+            cursor: grab;
             display: flex;
+            align-items: center;
+        }
+
+        .rule-group {
+            margin-bottom: 28px;
+        }
+
+        .rule-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .rule-header {
+            display: flex;
+            align-items: center;
             justify-content: space-between;
-            align-items: center;
             margin-bottom: 12px;
-            padding-bottom: 8px;
-            border-bottom: 1px dashed var(--border-light);
         }
 
-        .rule-label {
-            font-size: 0.8rem;
-            font-weight: 700;
-            color: var(--slate-500);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
+        .rule-title {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--zinc-800);
         }
 
-        /* Execution Section */
-        .execution-container {
-            height: 280px;
-            flex-shrink: 0;
+        .badge {
+            background: var(--zinc-100);
+            color: var(--zinc-600);
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: var(--radius-xl);
+            font-weight: 600;
+            border: 1px solid var(--zinc-200);
+        }
+
+        .empty-state {
             display: flex;
             flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 20px;
+            text-align: center;
+            background: var(--zinc-50);
+            border: 1px dashed var(--zinc-300);
+            border-radius: var(--radius-md);
+            color: var(--zinc-500);
+            font-size: 0.875rem;
         }
 
-        .terminal {
-            background: var(--slate-900);
-            color: #e2e8f0;
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-            padding: 20px;
+        .empty-icon {
+            color: var(--zinc-400);
+            margin-bottom: 12px;
+        }
+
+        .empty-rule {
+            font-size: 0.8125rem;
+            color: var(--zinc-400);
+            padding: 12px;
+            text-align: center;
+            background: var(--zinc-50);
+            border: 1px dashed var(--zinc-200);
+            border-radius: var(--radius-sm);
+        }
+
+        /* Terminal Execution UI */
+        .terminal-card {
+            background: var(--zinc-950);
+            border-radius: var(--radius-xl);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--zinc-800);
+            display: flex;
+            flex-direction: column;
             flex: 1;
+            overflow: hidden;
+        }
+
+        .terminal-mac-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            background: var(--zinc-900);
+            border-bottom: 1px solid var(--zinc-800);
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            box-shadow: 0 0 4px rgba(255, 95, 86, 0.5);
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            box-shadow: 0 0 4px rgba(255, 189, 46, 0.5);
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            box-shadow: 0 0 4px rgba(39, 201, 63, 0.5);
+        }
+
+        .terminal-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .terminal-status {
+            color: var(--zinc-400);
+            font-family: var(--font-mono);
+            font-size: 0.8125rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--zinc-500);
+        }
+
+        .status-dot.pulsing {
+            background: var(--success);
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-ring 1.5s infinite cubic-bezier(0.66, 0, 0, 1);
+        }
+
+        .terminal-body {
+            flex: 1;
+            padding: 24px;
             overflow-y: auto;
+            font-family: var(--font-mono);
+            font-size: 0.875rem;
             line-height: 1.6;
-            white-space: pre-wrap;
-            border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+            color: var(--zinc-300);
         }
 
-        .log-success {
-            color: var(--success);
-        }
-
-        .log-error {
-            color: var(--danger);
-            font-weight: bold;
-        }
-
-        .log-info {
-            color: var(--brand-200);
+        .log-line {
+            display: flex;
+            gap: 16px;
+            word-break: break-all;
+            margin-bottom: 6px;
         }
 
         .log-time {
-            color: var(--slate-500);
-            font-size: 0.75rem;
-            margin-right: 8px;
+            color: var(--zinc-600);
+            flex-shrink: 0;
+            user-select: none;
+            font-size: 0.8125rem;
         }
 
-        .progress-container {
-            height: 4px;
-            background: var(--slate-800);
+        .log-msg {
+            flex: 1;
+        }
+
+        .text-success {
+            color: #6ee7b7;
+        }
+
+        .text-error {
+            color: #fca5a5;
+        }
+
+        .text-warning {
+            color: #fcd34d;
+        }
+
+        .text-info {
+            color: #93c5fd;
+        }
+
+        .badge-fail {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .badge-ok {
+            background: rgba(16, 185, 129, 0.15);
+            color: #6ee7b7;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .result-summary {
+            margin-top: 12px;
+            margin-bottom: 12px;
+            padding: 16px;
+            background: rgba(16, 185, 129, 0.05);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-left: 4px solid var(--success);
+            border-radius: var(--radius-md);
+            color: var(--zinc-100);
+        }
+
+        /* Progress Bar */
+        .progress-wrap {
+            height: 2px;
+            background: var(--zinc-800);
             width: 100%;
             position: relative;
             overflow: hidden;
@@ -385,37 +702,51 @@
 
         .progress-bar {
             height: 100%;
-            background: var(--success);
+            background: linear-gradient(90deg, var(--brand-500), var(--success));
             width: 0%;
             transition: width 0.3s ease;
-            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+            position: absolute;
+            left: 0;
+            top: 0;
+        }
+
+        .progress-bar.active::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            animation: shimmer 1.5s infinite;
         }
 
         /* Toggle */
-        .toggle-label {
+        .toggle {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
             cursor: pointer;
-            font-size: 0.85rem;
-            color: var(--slate-600);
             user-select: none;
+            font-size: 0.875rem;
+            color: var(--zinc-300);
+            font-weight: 500;
         }
 
-        .toggle-input {
+        .toggle input {
             display: none;
         }
 
-        .toggle-switch {
+        .toggle-track {
             width: 40px;
             height: 22px;
-            background: var(--slate-300);
+            background: var(--zinc-600);
             border-radius: 22px;
             position: relative;
-            transition: background 0.3s;
+            transition: var(--transition);
         }
 
-        .toggle-knob {
+        .toggle-thumb {
             width: 18px;
             height: 18px;
             background: white;
@@ -423,151 +754,211 @@
             position: absolute;
             top: 2px;
             left: 2px;
-            transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+            transition: var(--transition);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
         }
 
-        .toggle-input:checked+.toggle-switch {
-            background: var(--brand-600);
+        .toggle input:checked+.toggle-track {
+            background: var(--success);
         }
 
-        .toggle-input:checked+.toggle-switch .toggle-knob {
+        .toggle input:checked+.toggle-track .toggle-thumb {
             transform: translateX(18px);
         }
 
-        /* Empty State */
-        .empty-state {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 40px;
-            color: var(--slate-400);
-            text-align: center;
-            border: 2px dashed var(--border-light);
-            border-radius: var(--radius-md);
-            background: var(--slate-50);
-        }
-
-        .empty-icon {
-            width: 48px;
-            height: 48px;
-            margin-bottom: 12px;
-            stroke-width: 1.5;
-            opacity: 0.6;
-        }
-
-        /* Help Button */
-        .help-float {
+        /* Toasts */
+        .toast-container {
             position: fixed;
-            top: 20px;
-            right: 20px;
-            z-index: 50;
-        }
-
-        /* Modal */
-        .modal-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(4px);
-            z-index: 100;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            transition: opacity 0.2s;
-        }
-
-        .modal-overlay.active {
-            display: flex;
-            opacity: 1;
-        }
-
-        .modal-container {
-            background: white;
-            width: 90%;
-            max-width: 800px;
-            max-height: 85vh;
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-lg);
-            display: flex;
-            flex-direction: column;
-            transform: scale(0.95);
-            transition: transform 0.2s;
-        }
-
-        .modal-overlay.active .modal-container {
-            transform: scale(1);
-        }
-
-        .modal-body {
-            padding: 32px;
-            overflow-y: auto;
-            color: var(--slate-700);
-            line-height: 1.6;
-        }
-
-        .modal-body h3 {
-            color: var(--slate-900);
-            border-bottom: 1px solid var(--border-light);
-            padding-bottom: 8px;
-            margin-top: 24px;
-        }
-
-        .modal-body code {
-            background: var(--slate-100);
-            padding: 2px 6px;
-            border-radius: 4px;
-            color: var(--brand-600);
-            font-family: var(--font-mono);
-            font-size: 0.9em;
-        }
-
-        /* Toast */
-        .toast-wrapper {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
+            bottom: 32px;
+            right: 32px;
             display: flex;
             flex-direction: column;
             gap: 12px;
-            z-index: 200;
+            z-index: 1000;
             pointer-events: none;
         }
 
         .toast {
             background: white;
-            border-left: 4px solid var(--brand-500);
+            border-radius: var(--radius-md);
             padding: 16px;
-            border-radius: 8px;
             box-shadow: var(--shadow-lg);
-            font-size: 0.9rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            min-width: 320px;
+            max-width: 420px;
+            pointer-events: auto;
+            animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            border: 1px solid var(--border-color);
+        }
+
+        .toast.success .toast-icon {
+            color: var(--success);
+            background: var(--success-light);
+        }
+
+        .toast.error .toast-icon {
+            color: var(--danger);
+            background: var(--danger-light);
+        }
+
+        .toast.info .toast-icon {
+            color: var(--brand-600);
+            background: var(--brand-100);
+        }
+
+        .toast-icon {
+            padding: 6px;
+            border-radius: var(--radius-full);
+            display: flex;
+        }
+
+        .toast-content {
+            flex: 1;
+        }
+
+        .toast-title {
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-bottom: 4px;
+            color: var(--zinc-900);
+        }
+
+        .toast-msg {
+            font-size: 0.8125rem;
+            color: var(--zinc-500);
+            line-height: 1.4;
+        }
+
+        /* Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 9, 11, 0.6);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-backdrop.show {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal {
+            background: var(--bg-surface);
+            width: 100%;
+            max-width: 640px;
+            max-height: 85vh;
+            border-radius: var(--radius-xl);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            transform: scale(0.95);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-header {
+            padding: 24px 32px;
+            border-bottom: 1px solid var(--border-color);
             display: flex;
             align-items: center;
-            gap: 12px;
-            animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            min-width: 320px;
-            pointer-events: auto;
+            justify-content: space-between;
         }
 
-        .toast.success {
-            border-color: var(--success);
+        .modal-body {
+            padding: 32px;
+            overflow-y: auto;
+            color: var(--zinc-600);
+            font-size: 0.95rem;
+            line-height: 1.6;
         }
 
-        .toast.error {
-            border-color: var(--danger);
+        .modal-body h3 {
+            color: var(--zinc-900);
+            margin: 1.5em 0 0.75em;
+            font-size: 1.1rem;
+        }
+
+        .modal-body h3:first-child {
+            margin-top: 0;
+        }
+
+        .modal-body ul {
+            padding-left: 20px;
+            margin-bottom: 1.5em;
+        }
+
+        .modal-body li {
+            margin-bottom: 0.5em;
+        }
+
+        .modal-body code {
+            background: var(--zinc-100);
+            padding: 0.2em 0.4em;
+            border-radius: 4px;
+            color: var(--brand-600);
+            font-family: var(--font-mono);
+            font-size: 0.85em;
+            border: 1px solid var(--zinc-200);
+        }
+
+        /* Animations */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         @keyframes slideInRight {
             from {
-                transform: translateX(100%);
                 opacity: 0;
+                transform: translateX(100%);
             }
 
             to {
-                transform: translateX(0);
                 opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            }
+
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+            }
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(100%);
             }
         }
     </style>
@@ -575,59 +966,74 @@
 
 <body>
 
-    <div class="help-float">
-        <button class="btn btn-secondary" onclick="ui.openHelp()">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <header class="app-header">
+        <div class="logo">
+            <div class="logo-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                    <polyline points="2 17 12 22 22 17"></polyline>
+                    <polyline points="2 12 12 17 22 12"></polyline>
+                </svg>
+            </div>
+            <span>API Diff Engine</span>
+        </div>
+        <button class="btn btn-secondary" onclick="ui.toggleModal('helpModal', true)">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
                 <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
                 <line x1="12" y1="17" x2="12.01" y2="17"></line>
             </svg>
             Documentation
         </button>
-    </div>
+    </header>
 
-    <div class="app-container">
+    <main class="app-main">
+        <!-- Left Column: Settings -->
+        <div class="col-settings">
 
-        <!-- Config Section -->
-        <div class="card" style="flex-shrink: 0;">
-            <div class="card-header">
-                <div class="card-title">
-                    <div class="card-title-icon"><svg width="18" height="18" fill="none" stroke="currentColor"
-                            stroke-width="2" viewBox="0 0 24 24">
-                            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z">
-                            </path>
-                            <path d="M12 6v6l4 2"></path>
-                        </svg></div>
-                    Target Configuration
+            <!-- Target Environment -->
+            <section class="card">
+                <header class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="18" height="18" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path
+                                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                                </path>
+                            </svg></span>
+                        Target Environment
+                    </h2>
+                </header>
+                <div class="card-body">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="service1">Base Service (V1)</label>
+                            <input type="url" id="service1" class="form-input" placeholder="https://api.v1.com"
+                                autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="service2">Target Service (V2)</label>
+                            <input type="url" id="service2" class="form-input" placeholder="https://api.v2.com"
+                                autocomplete="off">
+                        </div>
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label class="form-label" for="route">API Route Pattern</label>
+                            <input type="text" id="route" class="form-input" placeholder="/users/{id}/details"
+                                autocomplete="off">
+                        </div>
+                    </div>
                 </div>
-            </div>
-            <div class="card-body" style="overflow: visible;">
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label>Service 1 Base URL</label>
-                        <input type="text" id="service1" placeholder="http://production-api.com">
-                    </div>
-                    <div class="form-group">
-                        <label>Service 2 Base URL</label>
-                        <input type="text" id="service2" placeholder="http://staging-api.com">
-                    </div>
-                    <div class="form-group">
-                        <label>API Route Pattern</label>
-                        <input type="text" id="route" placeholder="/api/v1/resource/{id}">
-                    </div>
-                </div>
-            </div>
-        </div>
+            </section>
 
-        <!-- Main Workspace -->
-        <div class="grid-main">
-
-            <!-- Parameters Panel -->
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-title">
-                        <div class="card-title-icon"><svg width="18" height="18" fill="none" stroke="currentColor"
-                                stroke-width="2" viewBox="0 0 24 24">
+            <!-- Parameters -->
+            <section class="card">
+                <header class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="18" height="18" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <line x1="4" y1="21" x2="4" y2="14"></line>
                                 <line x1="4" y1="10" x2="4" y2="3"></line>
                                 <line x1="12" y1="21" x2="12" y2="12"></line>
@@ -637,279 +1043,310 @@
                                 <line x1="1" y1="14" x2="7" y2="14"></line>
                                 <line x1="9" y1="8" x2="15" y2="8"></line>
                                 <line x1="17" y1="16" x2="23" y2="16"></line>
-                            </svg></div>
-                        Parameters
-                    </div>
-                    <button class="btn btn-sm btn-secondary" onclick="state.addParam()">
+                            </svg></span>
+                        Permutation Parameters
+                        <span id="params-count" class="badge">0</span>
+                    </h2>
+                    <button class="btn btn-secondary btn-sm" onclick="state.addParam()">
                         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
-                            viewBox="0 0 24 24">
+                            stroke-linecap="round" stroke-linejoin="round">
                             <line x1="12" y1="5" x2="12" y2="19"></line>
                             <line x1="5" y1="12" x2="19" y2="12"></line>
                         </svg>
                         Add Param
                     </button>
-                </div>
+                </header>
                 <div class="card-body">
-                    <div id="params-list"></div>
-                    <div id="params-empty" class="empty-state" style="display:none;">
-                        <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                                d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
-                            </path>
+                    <div id="params-list" class="list-container"></div>
+                    <div id="params-empty" class="empty-state">
+                        <svg class="empty-icon" width="48" height="48" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="12" y1="18" x2="12" y2="12"></line>
+                            <line x1="9" y1="15" x2="15" y2="15"></line>
                         </svg>
-                        <p>No parameters defined.<br>Add parameters to generate test cases.</p>
+                        <p class="font-medium text-zinc-800">No parameters defined</p>
+                        <p class="text-xs mt-1">Define query or path parameters to generate test cases.</p>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <!-- Rules Panel -->
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-title">
-                        <div class="card-title-icon"><svg width="18" height="18" fill="none" stroke="currentColor"
-                                stroke-width="2" viewBox="0 0 24 24">
+            <!-- Rules -->
+            <section class="card">
+                <header class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-icon"><svg width="18" height="18" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path
                                     d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z">
                                 </path>
-                            </svg></div>
-                        Comparison Rules
+                            </svg></span>
+                        Diff Rules
+                    </h2>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <label class="form-label" style="margin:0;">Time Diff Tolerance</label>
+                        <div class="input-suffix" style="width: 80px;">
+                            <input type="number" id="max-time-diff" class="form-input"
+                                style="height: 32px; padding: 0 10px;" value="20">
+                            <span>%</span>
+                        </div>
                     </div>
-                </div>
+                </header>
                 <div class="card-body">
-
-                    <!-- Global Rules -->
-                    <div class="rule-section">
-                        <div class="rule-section-header">
-                            <span class="rule-label"><svg width="14" height="14" fill="none" stroke="currentColor"
-                                    stroke-width="2" viewBox="0 0 24 24">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <polyline points="12 6 12 12 16 14"></polyline>
-                                </svg> Global Settings</span>
-                        </div>
-                        <div class="list-item">
-                            <div style="flex:1; display:flex; align-items:center; gap:12px;">
-                                <span style="font-size:0.9rem; font-weight:500; color:var(--text-primary);">Max Response
-                                    Time Diff</span>
-                                <div style="flex:1"></div>
-                                <input type="number" id="max-time-diff" value="20"
-                                    style="width:80px; text-align:right;">
-                                <span style="color:var(--text-secondary); font-size:0.9rem;">%</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Array Keys -->
-                    <div class="rule-section">
-                        <div class="rule-section-header">
-                            <span class="rule-label"><svg width="14" height="14" fill="none" stroke="currentColor"
-                                    stroke-width="2" viewBox="0 0 24 24">
+                    <div class="rule-group">
+                        <div class="rule-header">
+                            <span class="rule-title"><svg width="14" height="14" fill="none" stroke="var(--zinc-500)"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path
                                         d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4">
                                     </path>
                                 </svg> Array Alignment</span>
-                            <button class="btn btn-sm btn-ghost" onclick="state.addArrayKey()">+ Add</button>
+                            <button class="btn btn-ghost btn-icon" onclick="state.addRule('array')"
+                                title="Add Rule"><svg width="16" height="16" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg></button>
                         </div>
-                        <div id="array-keys-list"></div>
-                        <div id="array-keys-empty" class="empty-state"
-                            style="padding:16px; border-style:dashed; border-width:1px;">
-                            <span style="font-size:0.8rem;">No alignment rules</span>
-                        </div>
+                        <div id="array-list" class="list-container"></div>
                     </div>
-
-                    <!-- Thresholds -->
-                    <div class="rule-section">
-                        <div class="rule-section-header">
-                            <span class="rule-label"><svg width="14" height="14" fill="none" stroke="currentColor"
-                                    stroke-width="2" viewBox="0 0 24 24">
+                    <div class="rule-group">
+                        <div class="rule-header">
+                            <span class="rule-title"><svg width="14" height="14" fill="none" stroke="var(--zinc-500)"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                    <line x1="11" y1="8" x2="11" y2="14"></line>
+                                    <line x1="8" y1="11" x2="14" y2="11"></line>
+                                </svg> Only Paths (Whitelist)</span>
+                            <button class="btn btn-ghost btn-icon" onclick="state.addRule('only')" title="Add Rule"><svg
+                                    width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg></button>
+                        </div>
+                        <div id="only-list" class="list-container"></div>
+                    </div>
+                    <div class="rule-group">
+                        <div class="rule-header">
+                            <span class="rule-title"><svg width="14" height="14" fill="none" stroke="var(--zinc-500)"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                                </svg> Ignore Paths (Blacklist)</span>
+                            <button class="btn btn-ghost btn-icon" onclick="state.addRule('ignore')"
+                                title="Add Rule"><svg width="16" height="16" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg></button>
+                        </div>
+                        <div id="ignore-list" class="list-container"></div>
+                    </div>
+                    <div class="rule-group">
+                        <div class="rule-header">
+                            <span class="rule-title"><svg width="14" height="14" fill="none" stroke="var(--zinc-500)"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <line x1="4" y1="21" x2="4" y2="14"></line>
                                     <line x1="4" y1="10" x2="4" y2="3"></line>
                                     <line x1="12" y1="21" x2="12" y2="12"></line>
                                     <line x1="12" y1="8" x2="12" y2="3"></line>
                                     <line x1="20" y1="21" x2="20" y2="16"></line>
                                     <line x1="20" y1="12" x2="20" y2="3"></line>
-                                    <line x1="1" y1="14" x2="7" y2="14"></line>
-                                    <line x1="9" y1="8" x2="15" y2="8"></line>
-                                    <line x1="17" y1="16" x2="23" y2="16"></line>
                                 </svg> Numeric Thresholds</span>
-                            <button class="btn btn-sm btn-ghost" onclick="state.addThreshold()">+ Add</button>
+                            <button class="btn btn-ghost btn-icon" onclick="state.addRule('threshold')"
+                                title="Add Rule"><svg width="16" height="16" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg></button>
                         </div>
-                        <div id="thresholds-list"></div>
-                        <div id="thresholds-empty" class="empty-state"
-                            style="padding:16px; border-style:dashed; border-width:1px;">
-                            <span style="font-size:0.8rem;">No thresholds</span>
-                        </div>
+                        <div id="threshold-list" class="list-container"></div>
                     </div>
-
-                    <!-- Ignore -->
-                    <div class="rule-section">
-                        <div class="rule-section-header">
-                            <span class="rule-label"><svg width="14" height="14" fill="none" stroke="currentColor"
-                                    stroke-width="2" viewBox="0 0 24 24">
-                                    <path
-                                        d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
-                                    </path>
-                                    <line x1="1" y1="1" x2="23" y2="23"></line>
-                                </svg> Ignore Paths</span>
-                            <button class="btn btn-sm btn-ghost" onclick="state.addIgnorePath()">+ Add</button>
-                        </div>
-                        <div id="ignore-paths-list"></div>
-                        <div id="ignore-paths-empty" class="empty-state"
-                            style="padding:16px; border-style:dashed; border-width:1px;">
-                            <span style="font-size:0.8rem;">No ignored paths</span>
-                        </div>
-                    </div>
-
                 </div>
-            </div>
+            </section>
         </div>
 
-        <!-- Execution Panel -->
-        <div class="card execution-container">
-            <div class="card-header">
-                <div class="card-title">
-                    <div class="card-title-icon"><svg width="18" height="18" fill="none" stroke="currentColor"
-                            stroke-width="2" viewBox="0 0 24 24">
-                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                        </svg></div>
-                    Execution & Results
+        <!-- Right Column: Execution Terminal -->
+        <div class="col-execution">
+            <section class="terminal-card">
+                <div class="terminal-mac-header">
+                    <div class="mac-dots">
+                        <div class="mac-dot red"></div>
+                        <div class="mac-dot yellow"></div>
+                        <div class="mac-dot green"></div>
+                    </div>
+                    <div id="console-status" class="terminal-status">
+                        <span class="status-dot"></span> Ready
+                    </div>
+                    <div class="terminal-controls">
+                        <label class="toggle" title="Run requests concurrently">
+                            <span>Concurrent</span>
+                            <input type="checkbox" id="concurrent" checked>
+                            <div class="toggle-track">
+                                <div class="toggle-thumb"></div>
+                            </div>
+                        </label>
+                        <div style="width: 1px; height: 20px; background: var(--zinc-700); margin: 0 8px;"></div>
+                        <button id="btn-run" class="btn btn-primary btn-sm" onclick="logic.run()">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                            </svg>
+                            Run Analysis
+                        </button>
+                        <button id="btn-stop" class="btn btn-danger btn-sm" onclick="logic.stop()"
+                            style="display: none;">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            </svg>
+                            Stop
+                        </button>
+                        <button id="btn-download" class="btn btn-success btn-sm" onclick="logic.download()"
+                            style="display: none;">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Download Report
+                        </button>
+                    </div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 20px;">
-                    <label class="toggle-label" title="Run requests in parallel">
-                        <input type="checkbox" id="concurrent" class="toggle-input" checked>
-                        <div class="toggle-switch">
-                            <div class="toggle-knob"></div>
-                        </div>
-                        <span>Concurrent Mode</span>
-                    </label>
-                    <div style="width:1px; height:24px; background:var(--border-light);"></div>
-                    <button id="run-btn" class="btn btn-primary" onclick="logic.run()">
-                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
-                            viewBox="0 0 24 24">
-                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                        </svg>
-                        Start Comparison
-                    </button>
-                    <button id="download-btn" class="btn btn-success" onclick="logic.download()"
-                        style="display: none; background: var(--success); color: white; border:none;">
-                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
-                            viewBox="0 0 24 24">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                            <polyline points="7 10 12 15 17 10"></polyline>
-                            <line x1="12" y1="15" x2="12" y2="3"></line>
-                        </svg>
-                        Download Report
-                    </button>
+                <div class="progress-wrap">
+                    <div id="progress-bar" class="progress-bar"></div>
                 </div>
-            </div>
-            <div class="progress-container">
-                <div id="progress-bar" class="progress-bar"></div>
-            </div>
-            <div id="log" class="terminal">
-                <div style="color:var(--slate-500)">System ready. Configure parameters and click Start.</div>
-            </div>
+                <div id="terminal-body" class="terminal-body">
+                    <div class="log-line"><span class="log-time">[00:00:00]</span><span class="log-msg text-info">System
+                            initialized. Configure targets and rules, then press Run Analysis.</span></div>
+                </div>
+            </section>
         </div>
-    </div>
+    </main>
 
-    <!-- Modals & Toasts -->
-    <div id="helpModal" class="modal-overlay">
-        <div class="modal-container">
-            <div class="card-header">
-                <div class="card-title">Documentation</div>
-                <button class="btn-icon" onclick="ui.closeHelp()">
-                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <!-- Toasts -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Modals -->
+    <div id="helpModal" class="modal-backdrop">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="card-title">Documentation & Guide</h2>
+                <button class="btn-icon" onclick="ui.toggleModal('helpModal', false)"><svg width="20" height="20"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
+                    </svg></button>
             </div>
             <div class="modal-body">
-                <h3 style="margin-top:0">Overview</h3>
-                <p>High-performance API consistency verification tool designed for microservices.</p>
-
-                <h3>Global Rules</h3>
+                <h3>Overview</h3>
+                <p>A high-performance API comparison engine to verify structural and data consistency across
+                    microservices during migrations or refactoring.</p>
+                <h3>Matching Rules</h3>
                 <ul>
-                    <li><strong>Max Response Time Diff</strong>: Fails comparison if the percentage difference in
-                        response time between Service 1 and Service 2 exceeds this value.</li>
-                </ul>
-
-                <h3>Advanced Matching</h3>
-                <ul>
-                    <li><strong>Array Alignment</strong>: Use <code>Key</code> (e.g., <code>id</code>) to match items in
-                        unordered arrays at <code>Path</code>.</li>
-                    <li><strong>Thresholds</strong>: Allow numeric tolerance (e.g., <code>0.001</code>) for floating
-                        point fields.</li>
-                    <li><strong>Wildcards</strong>: Use <code>*</code> in Ignore Paths (e.g.,
-                        <code>data.items.*.ts</code>).
+                    <li><strong>Array Alignment:</strong> When comparing lists where order is not guaranteed, define a
+                        unique <code>Key</code> (e.g., <code>id</code>) for the array at a specific <code>Path</code>.
+                    </li>
+                    <li><strong>Only Paths (Whitelist):</strong> If set, ONLY the specified JSON paths are evaluated.
+                        Everything else is skipped.</li>
+                    <li><strong>Ignore Paths (Blacklist):</strong> Ignore specific fields (e.g., timestamps). Supports
+                        wildcards <code>*</code> (e.g., <code>data.items.*.created_at</code>).</li>
+                    <li><strong>Thresholds:</strong> For floating-point drift, set a numeric tolerance (e.g.,
+                        <code>0.001</code>).
                     </li>
                 </ul>
+                <h3>Execution Modes</h3>
+                <p><strong>Concurrent:</strong> Fires both Base and Target requests simultaneously for absolute time
+                    fairness. Turn off for sequential execution.</p>
             </div>
         </div>
     </div>
 
-    <div id="toast-container" class="toast-wrapper"></div>
-
+    <!-- Application Logic -->
     <script>
-        // --- State Management ---
         const state = {
             params: [],
-            arrayKeys: [],
-            thresholds: [],
-            ignorePaths: [],
-            currentReportId: null,
+            rules: { array: [], only: [], ignore: [], threshold: [] },
+            reportId: null,
+            autoScroll: true,
 
-            // Operations
-            addParam: () => { state.params.push({ name: "", type: "query", source: "manual", enums: "", remote_arg: "" }); ui.renderParams(); },
-            removeParam: (i) => { state.params.splice(i, 1); ui.renderParams(); },
-            updateParam: (i, field, val) => { state.params[i][field] = val; },
+            addParam: () => {
+                state.params.push({ name: '', type: 'query', source: 'manual', enums: '', remote_arg: '' });
+                ui.renderParams();
+            },
+            removeParam: (idx) => {
+                state.params.splice(idx, 1);
+                ui.renderParams();
+            },
+            updateParam: (idx, field, val) => {
+                state.params[idx][field] = val;
+                if (field === 'source') ui.renderParams();
+            },
 
-            addArrayKey: () => { state.arrayKeys.push({ path: "", key: "" }); ui.renderRules(); },
-            addThreshold: () => { state.thresholds.push({ path: "", val: "0.01" }); ui.renderRules(); },
-            addIgnorePath: () => { state.ignorePaths.push(""); ui.renderRules(); },
-
-            removeRule: (type, i) => {
-                if (type === 'array') state.arrayKeys.splice(i, 1);
-                if (type === 'threshold') state.thresholds.splice(i, 1);
-                if (type === 'ignore') state.ignorePaths.splice(i, 1);
+            addRule: (type) => {
+                if (type === 'array') state.rules.array.push({ path: '', key: '' });
+                else if (type === 'threshold') state.rules.threshold.push({ path: '', val: '0.01' });
+                else state.rules[type].push('');
                 ui.renderRules();
+            },
+            removeRule: (type, idx) => {
+                state.rules[type].splice(idx, 1);
+                ui.renderRules();
+            },
+            updateRule: (type, idx, field, val) => {
+                if (field) state.rules[type][idx][field] = val;
+                else state.rules[type][idx] = val;
             }
         };
 
-        // --- UI Logic ---
         const ui = {
-            showToast: (msg, type = 'info') => {
+            toggleModal: (id, show) => {
+                const el = document.getElementById(id);
+                if (show) {
+                    el.classList.add('show');
+                    setTimeout(() => el.querySelector('.modal').style.transform = 'scale(1)', 10);
+                } else {
+                    el.querySelector('.modal').style.transform = 'scale(0.95)';
+                    setTimeout(() => el.classList.remove('show'), 200);
+                }
+            },
+
+            toast: (title, msg, type = 'info') => {
                 const container = document.getElementById('toast-container');
-                const toast = document.createElement('div');
-                toast.className = `toast ${type}`;
-                toast.innerHTML = `
-                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        ${type === 'success' ? '<polyline points="20 6 9 17 4 12"></polyline>' :
-                        type === 'error' ? '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>' :
-                            '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>'}
-                    </svg>
-                    <span>${msg}</span>
+                const t = document.createElement('div');
+                t.className = `toast ${type}`;
+
+                let icon = '';
+                if (type === 'success') icon = '<polyline points="20 6 9 17 4 12"></polyline>';
+                else if (type === 'error') icon = '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>';
+                else icon = '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>';
+
+                t.innerHTML = `
+                    <div class="toast-icon"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></div>
+                    <div class="toast-content">
+                        <div class="toast-title">${title}</div>
+                        ${msg ? `<div class="toast-msg">${msg}</div>` : ''}
+                    </div>
                 `;
-                container.appendChild(toast);
+                container.appendChild(t);
                 setTimeout(() => {
-                    toast.style.transform = 'translateX(100%)';
-                    toast.style.opacity = '0';
-                    setTimeout(() => toast.remove(), 300);
+                    t.style.opacity = '0';
+                    t.style.transform = 'translateX(100%)';
+                    setTimeout(() => t.remove(), 400);
                 }, 4000);
             },
 
-            openHelp: () => {
-                const el = document.getElementById('helpModal');
-                el.classList.add('active');
-            },
-
-            closeHelp: () => {
-                document.getElementById('helpModal').classList.remove('active');
-            },
-
             renderParams: () => {
-                const container = document.getElementById('params-list');
+                const list = document.getElementById('params-list');
                 const empty = document.getElementById('params-empty');
-                container.innerHTML = '';
+                document.getElementById('params-count').textContent = state.params.length;
 
+                list.innerHTML = '';
                 if (state.params.length === 0) {
                     empty.style.display = 'flex';
                     return;
@@ -919,105 +1356,129 @@
                 state.params.forEach((p, i) => {
                     const row = document.createElement('div');
                     row.className = 'list-item';
-                    const isManual = p.source !== 'remote';
+                    const isManual = p.source === 'manual';
 
                     row.innerHTML = `
-                        <div style="flex: 2;">
-                            <input type="text" placeholder="Parameter Name" value="${p.name}" onchange="state.updateParam(${i}, 'name', this.value)">
-                        </div>
-                        <div style="flex: 1;">
-                            <select onchange="state.updateParam(${i}, 'type', this.value)">
-                                <option value="query" ${p.type === 'query' ? 'selected' : ''}>Query</option>
-                                <option value="path" ${p.type === 'path' ? 'selected' : ''}>Path</option>
-                            </select>
-                        </div>
-                        <div style="flex: 1;">
-                            <select onchange="state.updateParam(${i}, 'source', this.value); ui.renderParams();">
-                                <option value="manual" ${p.source === 'manual' ? 'selected' : ''}>Manual</option>
-                                <option value="remote" ${p.source === 'remote' ? 'selected' : ''}>Remote</option>
-                            </select>
-                        </div>
-                        <div style="flex: 3;">
-                            ${isManual ?
-                            `<input type="text" placeholder="Values (e.g. 1, 2, 3)" value="${p.enums}" onchange="state.updateParam(${i}, 'enums', this.value)">` :
-                            `<input type="text" placeholder="Arg (e.g. id=1)" value="${p.remote_arg}" onchange="state.updateParam(${i}, 'remote_arg', this.value)">`
+                        <div class="list-item-drag"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg></div>
+                        <input type="text" class="form-input" style="flex:2" placeholder="Param Name" value="${p.name}" onchange="state.updateParam(${i}, 'name', this.value)">
+                        <select class="form-select" style="flex:1.2" onchange="state.updateParam(${i}, 'type', this.value)">
+                            <option value="query" ${p.type === 'query' ? 'selected' : ''}>Query</option>
+                            <option value="path" ${p.type === 'path' ? 'selected' : ''}>Path</option>
+                        </select>
+                        <select class="form-select" style="flex:1.2" onchange="state.updateParam(${i}, 'source', this.value)">
+                            <option value="manual" ${p.source === 'manual' ? 'selected' : ''}>Manual</option>
+                            <option value="remote" ${p.source === 'remote' ? 'selected' : ''}>Remote</option>
+                        </select>
+                        ${isManual
+                            ? `<input type="text" class="form-input" style="flex:3" placeholder="Values (1,2,3)" value="${p.enums}" onchange="state.updateParam(${i}, 'enums', this.value)">`
+                            : `<input type="text" class="form-input" style="flex:3" placeholder="Remote Args (id=1)" value="${p.remote_arg}" onchange="state.updateParam(${i}, 'remote_arg', this.value)">`
                         }
-                        </div>
-                        <button onclick="state.removeParam(${i})" class="btn-icon" title="Remove">
-                            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                        </button>
+                        <button class="btn-icon btn-icon-danger" onclick="state.removeParam(${i})" title="Remove"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
                     `;
-                    container.appendChild(row);
+                    list.appendChild(row);
                 });
             },
 
             renderRules: () => {
-                const renderList = (data, listId, emptyId, type, fieldsFn) => {
-                    const list = document.getElementById(listId);
-                    const empty = document.getElementById(emptyId);
+                const render = (type, fn) => {
+                    const list = document.getElementById(`${type}-list`);
                     list.innerHTML = '';
+                    const data = state.rules[type];
                     if (data.length === 0) {
-                        empty.style.display = 'flex';
-                    } else {
-                        empty.style.display = 'none';
-                        data.forEach((item, i) => {
-                            const row = document.createElement('div');
-                            row.className = 'list-item';
-                            const fields = document.createElement('div');
-                            fields.style = "flex: 1; display: flex; gap: 12px;";
-                            fieldsFn(item, i, fields);
-
-                            const delBtn = document.createElement('button');
-                            delBtn.className = 'btn-icon';
-                            delBtn.innerHTML = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
-                            delBtn.onclick = () => state.removeRule(type, i);
-
-                            row.appendChild(fields);
-                            row.appendChild(delBtn);
-                            list.appendChild(row);
-                        });
+                        list.innerHTML = `<div class="empty-rule">No rules configured</div>`;
+                        return;
                     }
+                    data.forEach((item, i) => {
+                        const row = document.createElement('div');
+                        row.className = 'list-item';
+                        row.innerHTML = `<div class="list-item-drag"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg></div>` + fn(item, i) + `<button class="btn-icon btn-icon-danger" onclick="state.removeRule('${type}', ${i})"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>`;
+                        list.appendChild(row);
+                    });
                 };
 
-                renderList(state.arrayKeys, 'array-keys-list', 'array-keys-empty', 'array', (item, i, el) => {
-                    el.innerHTML = `
-                        <input type="text" placeholder="Path (e.g. data.list)" value="${item.path}" onchange="state.arrayKeys[${i}].path = this.value" style="flex:2">
-                        <input type="text" placeholder="Key (e.g. id)" value="${item.key}" onchange="state.arrayKeys[${i}].key = this.value" style="flex:1">
-                    `;
-                });
+                render('array', (item, i) => `
+                    <input type="text" class="form-input" style="flex:2" placeholder="Array Path (e.g. data.items)" value="${item.path}" onchange="state.updateRule('array', ${i}, 'path', this.value)">
+                    <input type="text" class="form-input" style="flex:1" placeholder="Match Key (e.g. id)" value="${item.key}" onchange="state.updateRule('array', ${i}, 'key', this.value)">
+                `);
 
-                renderList(state.thresholds, 'thresholds-list', 'thresholds-empty', 'threshold', (item, i, el) => {
-                    el.innerHTML = `
-                        <input type="text" placeholder="Path (e.g. amount)" value="${item.path}" onchange="state.thresholds[${i}].path = this.value" style="flex:2">
-                        <input type="number" step="0.0001" placeholder="Tol" value="${item.val}" onchange="state.thresholds[${i}].val = this.value" style="flex:1">
-                    `;
-                });
+                render('threshold', (item, i) => `
+                    <input type="text" class="form-input" style="flex:2" placeholder="Field Path" value="${item.path}" onchange="state.updateRule('threshold', ${i}, 'path', this.value)">
+                    <input type="number" step="0.001" class="form-input" style="flex:1" placeholder="Tolerance" value="${item.val}" onchange="state.updateRule('threshold', ${i}, 'val', this.value)">
+                `);
 
-                renderList(state.ignorePaths, 'ignore-paths-list', 'ignore-paths-empty', 'ignore', (val, i, el) => {
-                    el.innerHTML = `<input type="text" placeholder="Path to ignore" value="${val}" onchange="state.ignorePaths[${i}] = this.value" style="width:100%">`;
-                });
+                render('only', (val, i) => `<input type="text" class="form-input" style="flex:1" placeholder="JSON Path to explicitly compare" value="${val}" onchange="state.updateRule('only', ${i}, null, this.value)">`);
+                render('ignore', (val, i) => `<input type="text" class="form-input" style="flex:1" placeholder="JSON Path to ignore" value="${val}" onchange="state.updateRule('ignore', ${i}, null, this.value)">`);
+            },
+
+            log: (msg, type = 'default', isHtml = false) => {
+                const term = document.getElementById('terminal-body');
+                const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+
+                let textClass = 'text-zinc-300';
+                if (type === 'error') textClass = 'text-error';
+                else if (type === 'success') textClass = 'text-success';
+                else if (type === 'info') textClass = 'text-info';
+                else if (type === 'warning') textClass = 'text-warning';
+
+                let content = isHtml ? msg : msg.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+                if (!isHtml) {
+                    content = content
+                        .replace(/\[FAIL\]/g, '<span class="badge-fail">FAIL</span>')
+                        .replace(/\[OK\]/g, '<span class="badge-ok">OK</span>')
+                        .replace(/Time Mismatch/g, '<span class="text-warning font-semibold">Time Mismatch</span>');
+                }
+
+                const line = document.createElement('div');
+                line.className = 'log-line';
+                line.innerHTML = `<span class="log-time">[${time}]</span><span class="log-msg ${textClass}">${content}</span>`;
+                term.appendChild(line);
+
+                if (state.autoScroll) term.scrollTop = term.scrollHeight;
+            },
+
+            setProgress: (pct) => {
+                const bar = document.getElementById('progress-bar');
+                bar.style.width = `${pct}%`;
+                if (pct > 0 && pct < 100) bar.classList.add('active');
+                else bar.classList.remove('active');
+            },
+
+            toggleRunState: (isRunning) => {
+                document.getElementById('btn-run').style.display = isRunning ? 'none' : 'inline-flex';
+                document.getElementById('btn-stop').style.display = isRunning ? 'inline-flex' : 'none';
+                if (isRunning) document.getElementById('btn-download').style.display = 'none';
+                else if (state.reportId) document.getElementById('btn-download').style.display = 'inline-flex';
+
+                const consoleStatus = document.getElementById('console-status');
+                if (isRunning) consoleStatus.innerHTML = '<span class="status-dot pulsing"></span> Running...';
+                else consoleStatus.innerHTML = '<span class="status-dot"></span> Ready';
             }
         };
 
-        // --- Business Logic ---
+        const termBody = document.getElementById('terminal-body');
+        termBody.addEventListener('scroll', () => {
+            const isAtBottom = termBody.scrollHeight - termBody.scrollTop <= termBody.clientHeight + 10;
+            state.autoScroll = isAtBottom;
+        });
+
         const logic = {
+            isRunning: false,
+
             run: async () => {
-                const s1 = document.getElementById('service1').value;
-                const s2 = document.getElementById('service2').value;
-                const route = document.getElementById('route').value;
-                const concurrent = document.getElementById('concurrent').checked;
-                const maxTimeDiff = parseFloat(document.getElementById('max-time-diff').value) || 0;
+                const s1 = document.getElementById('service1').value.trim();
+                const s2 = document.getElementById('service2').value.trim();
+                const route = document.getElementById('route').value.trim();
 
                 if (!s1 || !s2 || !route) {
-                    ui.showToast("Please verify service URLs and Route", "error");
+                    ui.toast("Validation Error", "Target Services and Route are required.", "error");
                     return;
                 }
 
-                // Prepare Config
                 const config = {
                     services: [s1, s2],
                     route: route,
-                    concurrent: concurrent,
+                    concurrent: document.getElementById('concurrent').checked,
                     params: state.params.map(p => ({
                         name: p.name,
                         type: p.type,
@@ -1026,21 +1487,20 @@
                         remote_arg: p.remote_arg
                     })),
                     rules: {
-                        array_keys: state.arrayKeys.reduce((acc, curr) => ({ ...acc, [curr.path]: curr.key }), {}),
-                        thresholds: state.thresholds.reduce((acc, curr) => ({ ...acc, [curr.path]: parseFloat(curr.val) }), {}),
-                        ignore_paths: state.ignorePaths.filter(Boolean),
-                        max_time_diff_percent: maxTimeDiff
+                        array_keys: state.rules.array.reduce((acc, curr) => { if (curr.path && curr.key) acc[curr.path] = curr.key; return acc; }, {}),
+                        thresholds: state.rules.threshold.reduce((acc, curr) => { if (curr.path) acc[curr.path] = parseFloat(curr.val); return acc; }, {}),
+                        ignore_paths: state.rules.ignore.filter(Boolean),
+                        only_paths: state.rules.only.filter(Boolean),
+                        max_time_diff_percent: parseFloat(document.getElementById('max-time-diff').value) || 0
                     }
                 };
 
-                // UI Reset
-                const btn = document.getElementById('run-btn');
-                btn.disabled = true;
-                btn.innerHTML = `<svg class="animate-spin" width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" stroke-opacity="0.25"></circle><path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> Running...`;
-                document.getElementById('download-btn').style.display = 'none';
-                const log = document.getElementById('log');
-                log.innerHTML = `<div class="log-info">[${new Date().toLocaleTimeString()}] System initialized. Connecting...</div>`;
-                document.getElementById('progress-bar').style.width = "0%";
+                document.getElementById('terminal-body').innerHTML = '';
+                ui.log("Initializing comparison engine...", "info");
+                ui.setProgress(0);
+                logic.isRunning = true;
+                ui.toggleRunState(true);
+                state.reportId = null;
 
                 try {
                     const response = await fetch('/api/run', {
@@ -1049,83 +1509,75 @@
                         body: JSON.stringify(config)
                     });
 
+                    if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+
                     const reader = response.body.getReader();
                     const decoder = new TextDecoder();
 
                     while (true) {
                         const { done, value } = await reader.read();
                         if (done) break;
-                        const chunk = decoder.decode(value);
+
+                        const chunk = decoder.decode(value, { stream: true });
                         const lines = chunk.split('\n\n');
+
                         for (const line of lines) {
                             if (line.startsWith('data: ')) {
                                 try {
-                                    logic.handleMessage(JSON.parse(line.substring(6)));
-                                } catch (e) { console.error(e); }
+                                    const msg = JSON.parse(line.substring(6));
+                                    logic.handleStream(msg);
+                                } catch (e) { /* ignore partial JSON */ }
                             }
                         }
                     }
                 } catch (e) {
-                    log.innerHTML += `<div class="log-error">Connection Failed: ${e.message}</div>`;
-                    ui.showToast("Network Error", "error");
+                    ui.log(`Execution failed: ${e.message}`, "error");
+                    ui.toast("Network Error", "Connection to server lost.", "error");
                 } finally {
-                    btn.disabled = false;
-                    btn.innerHTML = `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Start Comparison`;
+                    logic.isRunning = false;
+                    ui.toggleRunState(false);
                 }
             },
 
-            handleMessage: (msg) => {
-                const log = document.getElementById('log');
-                const pb = document.getElementById('progress-bar');
-                const time = new Date().toLocaleTimeString();
+            stop: async () => {
+                if (!logic.isRunning) return;
+                ui.log("Stop signal sent. Waiting for workers to halt and aggregate partial results...", "warning");
+                try {
+                    await fetch('/api/stop', { method: 'POST' });
+                } catch (e) {
+                    ui.toast("Error", "Failed to stop execution.", "error");
+                }
+            },
 
+            handleStream: (msg) => {
                 if (msg.type === 'log') {
-                    // Highlight keywords
-                    let text = msg.message
-                        .replace(/\[FAIL\]/g, '<span class="log-error">[FAIL]</span>')
-                        .replace(/Time Mismatch/g, '<span class="log-warning">Time Mismatch</span>');
-
-                    log.innerHTML += `<div><span class="log-time">${time}</span> ${text}</div>`;
-                    log.scrollTop = log.scrollHeight;
-                }
-                else if (msg.type === 'progress') {
-                    pb.style.width = msg.value + "%";
-                }
-                else if (msg.type === 'result') {
-                    log.innerHTML += `<div style="margin-top:12px; font-weight:bold; color:var(--success); border-top:1px dashed var(--slate-700); padding-top:8px;">> ${msg.message}</div>`;
+                    ui.log(msg.message);
+                } else if (msg.type === 'progress') {
+                    ui.setProgress(msg.value);
+                } else if (msg.type === 'result') {
+                    ui.log(`<div class="result-summary">${msg.message}</div>`, "success", true);
                     if (msg.report_id) {
-                        state.currentReportId = msg.report_id;
-                        document.getElementById('download-btn').style.display = 'inline-flex';
-                        ui.showToast("Analysis Complete", "success");
+                        state.reportId = msg.report_id;
+                        ui.toast("Analysis Complete", "Report is ready for download.", "success");
                     } else {
-                        ui.showToast("Analysis Complete (No Diff)", "info");
+                        ui.toast("Analysis Complete", "No differences found.", "info");
                     }
-                }
-                else if (msg.type === 'error') {
-                    log.innerHTML += `<div class="log-error">> ERROR: ${msg.message}</div>`;
-                    ui.showToast(msg.message, "error");
+                } else if (msg.type === 'error') {
+                    ui.log(`ERROR: ${msg.message}`, "error");
+                    ui.toast("Error", msg.message, "error");
                 }
             },
 
             download: () => {
-                if (state.currentReportId) window.location.href = '/api/download?id=' + state.currentReportId;
+                if (state.reportId) window.location.href = `/api/download?id=${state.reportId}`;
             }
         };
 
-        // --- Init ---
-        // Animation style
-        const style = document.createElement('style');
-        style.innerHTML = `@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } .animate-spin { animation: spin 1s linear infinite; }`;
-        document.head.appendChild(style);
-
-        // Click outside modal
-        window.onclick = (e) => {
-            if (e.target.id === 'helpModal') ui.closeHelp();
-        };
-
-        // Render initial state
         ui.renderParams();
         ui.renderRules();
+
+        window.addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.toggleModal('helpModal', false); });
+        document.getElementById('helpModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) ui.toggleModal('helpModal', false); });
 
     </script>
 </body>

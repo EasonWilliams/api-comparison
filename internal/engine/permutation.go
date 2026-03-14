@@ -1,6 +1,9 @@
 package engine
 
-import "api-comparison/internal/model"
+import (
+	"api-comparison/internal/model"
+	"context"
+)
 
 // CountPermutations calculates the total number of combinations without generating them.
 func CountPermutations(params []model.Param) int64 {
@@ -19,28 +22,33 @@ func CountPermutations(params []model.Param) int64 {
 }
 
 // PermutationGenerator creates an iterator for parameter combinations.
-// This is more memory efficient than generating all permutations at once.
-func PermutationGenerator(params []model.Param) <-chan map[string]string {
+// Uses context to prevent goroutine leaks on cancellation.
+func PermutationGenerator(ctx context.Context, params []model.Param) <-chan map[string]string {
 	ch := make(chan map[string]string)
 
 	go func() {
 		defer close(ch)
 		if len(params) == 0 {
-			ch <- map[string]string{}
+			select {
+			case ch <- map[string]string{}:
+			case <-ctx.Done():
+			}
 			return
 		}
 
-		// Helper for recursive generation
-		var generate func(index int, current map[string]string)
-		generate = func(index int, current map[string]string) {
+		var generate func(index int, current map[string]string) bool
+		generate = func(index int, current map[string]string) bool {
 			if index == len(params) {
-				// Deep copy the map before sending
 				result := make(map[string]string, len(current))
 				for k, v := range current {
 					result[k] = v
 				}
-				ch <- result
-				return
+				select {
+				case ch <- result:
+					return true
+				case <-ctx.Done():
+					return false
+				}
 			}
 
 			p := params[index]
@@ -51,8 +59,11 @@ func PermutationGenerator(params []model.Param) <-chan map[string]string {
 
 			for _, val := range enums {
 				current[p.Name] = val
-				generate(index+1, current)
+				if !generate(index+1, current) {
+					return false
+				}
 			}
+			return true
 		}
 
 		generate(0, make(map[string]string, len(params)))

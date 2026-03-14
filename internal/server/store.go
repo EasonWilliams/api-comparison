@@ -35,12 +35,20 @@ func (s *ReportStore) Save(id string, result model.ComparisonResult) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	// Enforce max size limit (simple eviction)
+	// Enforce max size limit (evict oldest)
 	if len(s.reports) >= s.maxSize {
-		// Evict one random entry (map iteration order is random)
-		for k := range s.reports {
-			delete(s.reports, k)
-			break
+		var oldestID string
+		var oldestTime time.Time
+		first := true
+		for k, v := range s.reports {
+			if first || v.CreatedAt.Before(oldestTime) {
+				oldestTime = v.CreatedAt
+				oldestID = k
+				first = false
+			}
+		}
+		if !first {
+			delete(s.reports, oldestID)
 		}
 	}
 

@@ -55,6 +55,7 @@ func Start() {
 
 	// API Handlers
 	mux.HandleFunc("/api/run", srv.handleRun)
+	mux.HandleFunc("/api/stop", srv.handleStop)
 	mux.HandleFunc("/api/download", srv.handleDownload)
 
 	httpServer := &http.Server{
