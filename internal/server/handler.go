@@ -1,6 +1,7 @@
 package server
 
 import (
+	"archive/zip"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -460,6 +461,69 @@ func (s *Server) appendDiff(mu *sync.Mutex, diffs *[]model.DiffDetail, detail mo
 	*diffs = append(*diffs, detail)
 }
 
+// splitReport splits a ComparisonResult into multiple chunks if its JSON size exceeds maxBytes.
+// Returns a slice of ComparisonResult chunks and a boolean indicating whether splitting occurred.
+func splitReport(result model.ComparisonResult, maxBytes int) ([]model.ComparisonResult, bool) {
+	// First, marshal the entire result to check size
+	data, err := json.Marshal(result)
+	if err != nil {
+		// Should not happen, but if it does, return original as single chunk
+		return []model.ComparisonResult{result}, false
+	}
+
+	if len(data) <= maxBytes {
+		return []model.ComparisonResult{result}, false
+	}
+
+	// Need to split the diffs array
+	totalDiffs := len(result.Diffs)
+	if totalDiffs == 0 {
+		return []model.ComparisonResult{result}, false
+	}
+
+	// Recursively split the diffs array into chunks that each fit within maxBytes
+	chunks := splitChunks(result, maxBytes)
+	return chunks, true
+}
+
+// splitChunks recursively splits a ComparisonResult into chunks where each chunk's JSON size <= maxBytes.
+func splitChunks(result model.ComparisonResult, maxBytes int) []model.ComparisonResult {
+	// Base case: if the result fits, return it as a single chunk
+	data, err := json.Marshal(result)
+	if err != nil || len(data) <= maxBytes {
+		return []model.ComparisonResult{result}
+	}
+
+	// If there are no diffs or only one diff, cannot split further
+	if len(result.Diffs) <= 1 {
+		// Return as is even if oversized (should not happen with reasonable maxBytes)
+		return []model.ComparisonResult{result}
+	}
+
+	// Split diffs array into two halves
+	mid := len(result.Diffs) / 2
+	left := model.ComparisonResult{
+		Timestamp:     result.Timestamp,
+		TotalRequests: result.TotalRequests,
+		FailedCount:   result.FailedCount,
+		ErrorRate:     result.ErrorRate,
+		Diffs:         result.Diffs[:mid],
+	}
+	right := model.ComparisonResult{
+		Timestamp:     result.Timestamp,
+		TotalRequests: result.TotalRequests,
+		FailedCount:   result.FailedCount,
+		ErrorRate:     result.ErrorRate,
+		Diffs:         result.Diffs[mid:],
+	}
+
+	// Recursively split each half
+	var chunks []model.ComparisonResult
+	chunks = append(chunks, splitChunks(left, maxBytes)...)
+	chunks = append(chunks, splitChunks(right, maxBytes)...)
+	return chunks
+}
+
 func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	reportID := r.URL.Query().Get("id")
 	if reportID == "" {
@@ -473,16 +537,46 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
+	const maxBytes = 512 * 1024 // 512KB
 
-	// Generate filename with timestamp
+	chunks, split := splitReport(result, maxBytes)
+
+	// Generate base filename with timestamp
 	filenameTime := time.Now().Format("20060102150405")
 	if t, err := time.Parse("2006-01-02 15:04:05", result.Timestamp); err == nil {
 		filenameTime = t.Format("20060102150405")
 	}
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"api_diff_report_%s.json\"", filenameTime))
 
-	if err := json.NewEncoder(w).Encode(result); err != nil {
-		// Log error if needed, but response likely partially sent
+	if !split {
+		// Single file download
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"api_diff_report_%s.json\"", filenameTime))
+		if err := json.NewEncoder(w).Encode(result); err != nil {
+			// Log error if needed, but response likely partially sent
+		}
+		return
+	}
+
+	// Multiple chunks: create ZIP archive
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"api_diff_report_%s.zip\"", filenameTime))
+
+	zipWriter := zip.NewWriter(w)
+	defer zipWriter.Close()
+
+	for i, chunk := range chunks {
+		chunkName := fmt.Sprintf("api_diff_report_%s_part%d.json", filenameTime, i+1)
+		writer, err := zipWriter.Create(chunkName)
+		if err != nil {
+			http.Error(w, "Failed to create ZIP entry", http.StatusInternalServerError)
+			return
+		}
+
+		encoder := json.NewEncoder(writer)
+		encoder.SetIndent("", "  ") // Pretty print for readability
+		if err := encoder.Encode(chunk); err != nil {
+			// Log error, but we cannot send another header
+			return
+		}
 	}
 }
